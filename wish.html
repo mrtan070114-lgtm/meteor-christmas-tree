@@ -3665,7 +3665,7 @@
           [77, 1.0, [53, 60]], [72, 1.0], [69, 1.0], [72, 1.5, [48, 55, 58]], [70, 0.5], [67, 1.0],
           [65, 5.5, [41, 53, 60, 69]], [null, 2.5]
         ];
-        this.beatSec = 0.44;
+        this.beatSec = 0.50;
       }
 
       midiToFreq(m) {
@@ -3711,8 +3711,8 @@
             const convolver = this.ctx.createConvolver();
             convolver.buffer = irBuf;
 
-            // 预生成 2.0s 白噪缓冲供流星呼啸与水花晶沫复用
-            const nLen = Math.floor(sr * 2.0);
+            // 预生成 3.5s 白噪缓冲供慢速电影级流星呼啸与水花晶沫复用
+            const nLen = Math.floor(sr * 3.5);
             this.noiseBuf = this.ctx.createBuffer(1, nLen, sr);
             const nData = this.noiseBuf.getChannelData(0);
             for (let i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
@@ -3839,11 +3839,12 @@
         if (!this.ensureStarted() || !this.enabled || this.hidden) return;
         const ctx = this.ctx;
         const now = ctx.currentTime + 0.01;
+        const ts = 1.0 / TIME_SCALE;
 
-        // 0.00 ~ 0.30s: 引力坍缩蓄力上扬晶铃 + 空灵吸气风声
+        // 0.00 ~ 0.30*ts: 引力坍缩蓄力上扬晶铃 + 空灵吸气风声
         const chargeArp = [65, 69, 72, 77, 81];
         chargeArp.forEach((m, i) => {
-          this.playBellNote(this.midiToFreq(m), now + i * 0.056, 0.075 + i * 0.01, 0.9, 0.24);
+          this.playBellNote(this.midiToFreq(m), now + i * 0.056 * ts, 0.075 + i * 0.01, 1.05, 0.24);
         });
         if (this.noiseBuf) {
           const src = ctx.createBufferSource();
@@ -3852,44 +3853,45 @@
           bp.type = 'bandpass';
           bp.Q.value = 3.6;
           bp.frequency.setValueAtTime(380, now);
-          bp.frequency.exponentialRampToValueAtTime(2600, now + 0.31);
+          bp.frequency.exponentialRampToValueAtTime(2600, now + 0.31 * ts);
           const g = ctx.createGain();
           g.gain.setValueAtTime(0.0001, now);
-          g.gain.linearRampToValueAtTime(0.11, now + 0.28);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+          g.gain.linearRampToValueAtTime(0.11, now + 0.28 * ts);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38 * ts);
           src.connect(bp); bp.connect(g); g.connect(this.wetBus);
-          src.start(now); src.stop(now + 0.42);
+          src.start(now); src.stop(now + 0.44 * ts);
         }
 
-        // 0.32s: 超新星爆闪瞬间——柔暖低频光波冲击 + Fmaj9 晶钻星瀑和弦！
-        const burstAt = now + 0.31;
+        // 0.31*ts: 超新星爆闪瞬间——柔暖低频光波冲击 + Fmaj9 晶钻星瀑和弦！
+        const burstAt = now + 0.31 * ts;
         const sub = ctx.createOscillator();
         sub.type = 'sine';
         sub.frequency.setValueAtTime(118, burstAt);
-        sub.frequency.exponentialRampToValueAtTime(48, burstAt + 0.55);
+        sub.frequency.exponentialRampToValueAtTime(48, burstAt + 0.65);
         const sg = ctx.createGain();
         sg.gain.setValueAtTime(0.0001, burstAt);
-        sg.gain.linearRampToValueAtTime(0.24, burstAt + 0.014);
-        sg.gain.exponentialRampToValueAtTime(0.0001, burstAt + 0.72);
+        sg.gain.linearRampToValueAtTime(0.24, burstAt + 0.016);
+        sg.gain.exponentialRampToValueAtTime(0.0001, burstAt + 0.85);
         sub.connect(sg); sg.connect(this.dryBus); sg.connect(this.wetBus);
-        sub.start(burstAt); sub.stop(burstAt + 0.76);
+        sub.start(burstAt); sub.stop(burstAt + 0.90);
 
         const burstChord = [65, 72, 76, 77, 81, 84, 89];
         burstChord.forEach((m, i) => {
-          this.playBellNote(this.midiToFreq(m), burstAt + i * 0.028, 0.115, 2.2, 0.30);
+          this.playBellNote(this.midiToFreq(m), burstAt + i * 0.032 * ts, 0.115, 2.4, 0.30);
         });
-        this.playPadChord([53, 60, 69], burstAt, 2.4, 0.05);
+        this.playPadChord([53, 60, 69], burstAt, 2.8, 0.05);
 
-        // 0.89s: 召唤长虹抵达右上天际、点亮流星瞬间的清脆星芒高音叮声！
-        const skyAt = now + 0.89;
-        this.playBellNote(this.midiToFreq(89), skyAt, 0.125, 1.8, 0.36);
-        this.playBellNote(this.midiToFreq(96), skyAt + 0.035, 0.085, 1.5, 0.32);
+        // 0.89*ts: 召唤长虹抵达右上天际、点亮流星瞬间的清脆星芒高音叮声！
+        const skyAt = now + 0.89 * ts;
+        this.playBellNote(this.midiToFreq(89), skyAt, 0.125, 2.0, 0.36);
+        this.playBellNote(this.midiToFreq(96), skyAt + 0.04, 0.085, 1.7, 0.32);
       }
 
       playMeteorWhoosh() {
         if (!this.ctx || !this.enabled || this.hidden || !this.noiseBuf) return;
         const ctx = this.ctx;
         const now = ctx.currentTime;
+        const ts = 1.0 / TIME_SCALE;
         const src = ctx.createBufferSource();
         src.buffer = this.noiseBuf;
 
@@ -3897,33 +3899,33 @@
         filter.type = 'bandpass';
         filter.Q.value = 3.2;
         filter.frequency.setValueAtTime(2400, now);
-        filter.frequency.exponentialRampToValueAtTime(340, now + 1.48);
+        filter.frequency.exponentialRampToValueAtTime(340, now + 1.48 * ts);
 
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.16, now + 0.45);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.54);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.45 * ts);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.54 * ts);
 
         src.connect(filter);
         filter.connect(g);
         g.connect(this.dryBus);
         g.connect(this.wetBus);
         src.start(now);
-        src.stop(now + 1.58);
+        src.stop(now + Math.min(3.4, 1.58 * ts));
 
         // 极细微玻璃光丝滑降啸音
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(1560, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 1.45);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 1.45 * ts);
         const og = ctx.createGain();
         og.gain.setValueAtTime(0.0001, now);
-        og.gain.linearRampToValueAtTime(0.032, now + 0.35);
-        og.gain.exponentialRampToValueAtTime(0.0001, now + 1.50);
+        og.gain.linearRampToValueAtTime(0.032, now + 0.35 * ts);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 1.50 * ts);
         osc.connect(og);
         og.connect(this.wetBus);
         osc.start(now);
-        osc.stop(now + 1.54);
+        osc.stop(now + 1.54 * ts);
       }
 
       playLakeImpact() {
@@ -3970,11 +3972,12 @@
       playSigilBloom() {
         if (!this.ctx || !this.enabled || this.hidden) return;
         const now = this.ctx.currentTime;
+        const ts = 1.0 / TIME_SCALE;
         const riseNotes = [69, 72, 74, 77, 79, 81, 84, 89];
         riseNotes.forEach((m, i) => {
-          this.playBellNote(this.midiToFreq(m), now + i * 0.11, 0.078, 2.2, 0.25);
+          this.playBellNote(this.midiToFreq(m), now + i * 0.11 * ts, 0.078, 2.4, 0.25);
         });
-        this.playPadChord([53, 60, 65, 69], now, 3.6, 0.052);
+        this.playPadChord([53, 60, 65, 69], now, 3.8 * ts, 0.052);
       }
 
       playWishChime(yNorm = 0.5) {
@@ -4016,6 +4019,9 @@
     }
 
     const soundParam = urlParams.get('sound');
+    const speedParamVal = urlParams.has('speed') ? parseFloat(urlParams.get('speed')) : 0.72;
+    const TIME_SCALE = Number.isFinite(speedParamVal) ? clamp(speedParamVal, 0.35, 1.8) : 0.72;
+    const AMBIENT_TIME_SCALE = mix(1.0, TIME_SCALE, 0.72);
     const audio = new StarlightAudioEngine(soundParam !== '0');
 
     // =========================================================================
@@ -4632,13 +4638,13 @@
       lastNow = now;
 
       if (!paused) {
-        idleTime += dt;
-        envTime += dt;
+        idleTime += dt * AMBIENT_TIME_SCALE;
+        envTime += dt * AMBIENT_TIME_SCALE;
         if (started) {
-          launchAge += dt;
+          launchAge += dt * TIME_SCALE;
           // 点击后 0.00~0.32s 星核坍缩蓄力 -> 0.32~0.90s 3D 冲击环+召唤长虹直冲右上天际 -> 0.84s 精准点燃极夜流星！
           if (launchAge >= 0.84) {
-            animTime += dt;
+            animTime += dt * TIME_SCALE;
             if (autoLoop && animTime >= LOOP_DURATION) {
               launchAge = 0.0;
               animTime = 0.0;
@@ -4668,7 +4674,7 @@
 
       // 4 套高定主题色系平滑过渡 / 慢速流光循环
       if (themeCycle) {
-        if (!paused) themeCyclePhase = (themeCyclePhase + dt * 0.078) % THEMES.length;
+        if (!paused) themeCyclePhase = (themeCyclePhase + dt * 0.062) % THEMES.length;
         const idxA = Math.floor(themeCyclePhase) % THEMES.length;
         const idxB = (idxA + 1) % THEMES.length;
         const frac = smootherstep(0.0, 1.0, themeCyclePhase - Math.floor(themeCyclePhase));
