@@ -11,8 +11,20 @@
   <meta property="og:title" content="流星冰晶法阵 · 粉钻星尘圣诞树" />
   <meta property="og:description" content="轻触唤醒星海：极夜流星坠湖，六芒冰晶绽放，万千星尘为你织就一棵会呼吸的 3D 粉钻圣诞树。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090310'/%3E%3Cg stroke='%23f8a4d4' stroke-width='2.4' stroke-linecap='round' fill='none'%3E%3Cline x1='32' y1='8' x2='32' y2='56'/%3E%3Cline x1='11.2' y1='20' x2='52.8' y2='44'/%3E%3Cline x1='52.8' y1='20' x2='11.2' y2='44'/%3E%3Ccircle cx='32' cy='32' r='11' stroke='%23ffe4f5' stroke-width='1.8'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Noto+Serif+SC:wght@200;300;400&display=swap" />
   <title>流星冰晶法阵 · 粉钻星尘圣诞树 3D 粒子动画</title>
   <style>
+    :root {
+      --ui-glow-rgb: 255, 158, 216;
+      --ui-line-rgb: 255, 206, 236;
+      --ui-grad-a: #fffafe;
+      --ui-grad-b: #f3b5dc;
+      --ui-accent: #f49ac6;
+      --font-serif-cn: "Noto Serif SC", "Songti SC", "Hiragino Mincho ProN", "STSong", "PingFang SC", serif;
+      --font-serif-en: "Cormorant Garamond", "Didot", "Bodoni 72", "Baskerville", Georgia, serif;
+    }
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
@@ -52,16 +64,17 @@
       max-width: calc(100vw - 24px);
       padding: 8px 14px;
       border-radius: 22px;
-      background: rgba(16, 7, 18, 0.62);
-      border: 1px solid rgba(255, 182, 218, 0.24);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      color: rgba(255, 232, 244, 0.90);
+      background: rgba(14, 7, 18, 0.58);
+      border: 1px solid rgba(var(--ui-line-rgb), 0.22);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: rgba(255, 240, 248, 0.90);
       font-size: 12px;
-      letter-spacing: 0.02em;
+      font-weight: 300;
+      letter-spacing: 0.06em;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.4s ease, transform 0.4s ease;
+      transition: opacity 0.4s ease, transform 0.4s ease, border-color 0.6s ease;
       z-index: 20;
     }
     #hud.visible {
@@ -70,23 +83,25 @@
       transform: translateX(-50%) translateY(0);
     }
     #hud button {
-      background: rgba(255, 165, 210, 0.14);
-      border: 1px solid rgba(255, 180, 218, 0.28);
-      color: #ffeaf5;
+      background: rgba(var(--ui-glow-rgb), 0.12);
+      border: 1px solid rgba(var(--ui-line-rgb), 0.26);
+      color: rgba(255, 242, 250, 0.94);
       border-radius: 999px;
-      padding: 4px 10px;
+      padding: 4px 11px;
       font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
       white-space: nowrap;
       cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease;
+      transition: background 0.2s ease, border-color 0.3s ease;
     }
     #hud button:hover {
-      background: rgba(255, 165, 210, 0.30);
-      border-color: rgba(255, 212, 235, 0.58);
+      background: rgba(var(--ui-glow-rgb), 0.28);
+      border-color: rgba(var(--ui-line-rgb), 0.58);
     }
     #hud button.active {
-      background: rgba(255, 165, 210, 0.34);
-      border-color: rgba(255, 218, 240, 0.68);
+      background: rgba(var(--ui-glow-rgb), 0.32);
+      border-color: rgba(var(--ui-line-rgb), 0.68);
     }
     #hud .timeline {
       display: flex;
@@ -95,31 +110,35 @@
     }
     #hud input[type="range"] {
       width: clamp(92px, 16vw, 148px);
-      accent-color: #f49ac6;
+      accent-color: var(--ui-accent);
       cursor: pointer;
       height: 3px;
     }
     #hud .time-label {
       min-width: 38px;
       font-variant-numeric: tabular-nums;
-      color: rgba(255, 218, 236, 0.84);
+      color: rgba(255, 232, 244, 0.78);
     }
 
-    /* 极简轻量提示 Toast（切换配色 / 音效时轻柔浮现 1.5s） */
+    /* 极简高定轻提示 Toast（切换配色 / 音效时轻柔浮现 1.5s） */
     #toast {
       position: fixed;
-      top: calc(24px + env(safe-area-inset-top, 0px));
+      top: calc(26px + env(safe-area-inset-top, 0px));
       left: 50%;
       transform: translateX(-50%) translateY(-8px);
-      padding: 6px 16px;
+      padding: 7px 20px;
       border-radius: 999px;
-      background: rgba(18, 8, 22, 0.62);
-      border: 1px solid rgba(255, 195, 230, 0.28);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: rgba(255, 236, 248, 0.94);
+      background: rgba(14, 7, 20, 0.56);
+      border: 1px solid rgba(var(--ui-line-rgb), 0.28);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), 0 0 18px rgba(var(--ui-glow-rgb), 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(255, 244, 251, 0.94);
+      font-family: var(--font-serif-cn);
       font-size: 12px;
-      letter-spacing: 0.14em;
+      font-weight: 300;
+      letter-spacing: 0.24em;
+      text-indent: 0.24em;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease, transform 0.35s ease;
@@ -130,19 +149,21 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* URL 隐藏定制祝福语层：仅当 URL 携带 ?to= 或 ?msg= 时在成树后优雅浮现，默认完全隐藏 */
+    /* URL 隐藏定制祝福语层：高定杂志感极细衬线 + 珠光金属渐变，随 4 套主题自动呼应色温 */
     #wishGreeting {
       position: fixed;
-      right: clamp(24px, 6vw, 92px);
+      right: clamp(32px, 7vw, 112px);
       top: 50%;
       transform: translateY(-48%);
-      max-width: min(360px, 34vw);
+      max-width: min(390px, 35vw);
       text-align: left;
       pointer-events: none;
       z-index: 15;
       display: none;
       opacity: 0;
-      transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1), transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #wishGreeting.enabled { display: block; }
     #wishGreeting.revealed {
@@ -150,35 +171,74 @@
       transform: translateY(-52%);
     }
     .greet-en {
-      font-family: "Snell Roundhand", "Apple Chancery", "Savoye LET", "Brush Script MT", Georgia, serif;
+      font-family: var(--font-serif-en);
       font-style: italic;
-      font-size: clamp(30px, 3.6vw, 52px);
-      font-weight: 400;
-      color: rgba(255, 240, 248, 0.96);
-      text-shadow: 0 0 22px rgba(255, 155, 214, 0.55);
-      line-height: 1.15;
+      font-weight: 300;
+      font-size: clamp(36px, 4.1vw, 56px);
+      letter-spacing: 0.04em;
+      line-height: 1.08;
+      background: linear-gradient(125deg, #ffffff 12%, var(--ui-grad-a) 44%, var(--ui-grad-b) 94%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 18px rgba(var(--ui-glow-rgb), 0.42));
+    }
+    .greet-divider {
+      position: relative;
+      width: 118px;
+      height: 1px;
+      margin: 16px 0 18px;
+      background: linear-gradient(90deg, rgba(var(--ui-line-rgb), 0.72) 0%, rgba(var(--ui-line-rgb), 0.24) 60%, transparent 100%);
+    }
+    .greet-divider::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      transform: translateY(-50%) rotate(45deg);
+      background: var(--ui-grad-a);
+      box-shadow: 0 0 8px rgba(var(--ui-glow-rgb), 0.85);
     }
     .greet-to {
-      margin-top: 14px;
-      font-family: "Kaiti SC", "STKaiti", "Songti SC", "STSong", serif;
-      font-size: clamp(19px, 2.1vw, 27px);
-      letter-spacing: 0.14em;
-      color: rgba(255, 224, 240, 0.94);
-      text-shadow: 0 0 14px rgba(255, 148, 210, 0.48);
+      display: flex;
+      align-items: baseline;
+      gap: 11px;
+      margin-bottom: 16px;
+    }
+    .greet-to-label {
+      font-family: var(--font-serif-en);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.34em;
+      color: rgba(var(--ui-line-rgb), 0.62);
+      text-transform: uppercase;
+    }
+    .greet-to-name {
+      font-family: var(--font-serif-cn);
+      font-weight: 300;
+      font-size: clamp(18px, 1.95vw, 24px);
+      letter-spacing: 0.22em;
+      background: linear-gradient(120deg, #ffffff 15%, var(--ui-grad-a) 55%, var(--ui-grad-b) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 12px rgba(var(--ui-glow-rgb), 0.36));
     }
     .greet-lines {
-      margin-top: 16px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
     }
     .greet-line {
-      font-family: "Kaiti SC", "STKaiti", "Songti SC", "STSong", serif;
-      font-size: clamp(15px, 1.45vw, 19px);
-      line-height: 1.65;
-      letter-spacing: 0.12em;
-      color: rgba(255, 236, 246, 0.88);
-      text-shadow: 0 0 12px rgba(255, 140, 206, 0.38);
+      font-family: var(--font-serif-cn);
+      font-weight: 300;
+      font-size: clamp(14px, 1.3vw, 17px);
+      line-height: 1.92;
+      letter-spacing: 0.20em;
+      color: rgba(255, 246, 252, 0.93);
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6), 0 0 14px rgba(var(--ui-glow-rgb), 0.30);
       opacity: 0;
       transform: translateY(8px);
       transition: opacity 0.95s ease, transform 0.95s ease;
@@ -196,13 +256,28 @@
       #wishGreeting {
         right: auto;
         left: 50%;
-        top: calc(44px + env(safe-area-inset-top, 0px));
+        top: calc(46px + env(safe-area-inset-top, 0px));
         transform: translateX(-50%) translateY(8px);
         max-width: 86vw;
         text-align: center;
       }
       #wishGreeting.revealed {
         transform: translateX(-50%) translateY(0);
+      }
+      .greet-divider {
+        margin: 14px auto 16px;
+        width: 128px;
+        background: linear-gradient(90deg, transparent 0%, rgba(var(--ui-line-rgb), 0.65) 50%, transparent 100%);
+      }
+      .greet-divider::before {
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+      .greet-to {
+        justify-content: center;
+      }
+      .greet-line {
+        text-indent: 0.20em;
       }
     }
     /* 点击启动封面层：与 3D 中央悬浮星盘精准同心融合 */
@@ -259,37 +334,79 @@
       top: 100%;
       left: 50%;
       transform: translateX(-50%);
-      margin-top: 34px;
+      margin-top: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       white-space: nowrap;
       text-align: center;
       pointer-events: none;
-      transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-font-smoothing: antialiased;
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #launchOverlay.launching .launch-text-group {
       opacity: 0;
       transform: translate(-50%, 10px);
     }
+    .launch-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      opacity: 0.72;
+    }
+    .launch-ornament i {
+      display: block;
+      width: 34px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(var(--ui-line-rgb), 0.65));
+    }
+    .launch-ornament i:last-child {
+      background: linear-gradient(90deg, rgba(var(--ui-line-rgb), 0.65), transparent);
+    }
+    .launch-ornament em {
+      display: block;
+      width: 4px;
+      height: 4px;
+      transform: rotate(45deg);
+      background: var(--ui-grad-a);
+      box-shadow: 0 0 9px rgba(var(--ui-glow-rgb), 0.9);
+    }
     .launch-title {
-      font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
-      font-size: clamp(16px, 2.2vw, 20px);
-      font-weight: 400;
-      letter-spacing: 0.34em;
-      text-indent: 0.34em;
-      color: rgba(255, 236, 248, 0.94);
-      text-shadow: 0 0 18px rgba(255, 150, 214, 0.55), 0 0 4px rgba(255, 220, 240, 0.45);
-      animation: textBreathe 3.4s ease-in-out infinite;
+      font-family: var(--font-serif-cn);
+      font-size: clamp(15px, 1.85vw, 19px);
+      font-weight: 300;
+      letter-spacing: 0.52em;
+      text-indent: 0.52em;
+      background: linear-gradient(
+        108deg,
+        rgba(var(--ui-line-rgb), 0.86) 0%,
+        #ffffff 36%,
+        var(--ui-grad-a) 50%,
+        var(--ui-grad-b) 66%,
+        rgba(var(--ui-line-rgb), 0.86) 100%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 14px rgba(var(--ui-glow-rgb), 0.48));
+      animation: starlightSheen 5.6s ease-in-out infinite;
     }
     .launch-sub {
-      margin-top: 9px;
-      font-size: 10px;
-      letter-spacing: 0.36em;
-      text-indent: 0.36em;
-      color: rgba(235, 194, 222, 0.58);
-      text-transform: uppercase;
+      margin-top: 11px;
+      font-family: var(--font-serif-en);
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(12px, 1.25vw, 14px);
+      letter-spacing: 0.24em;
+      text-indent: 0.24em;
+      color: rgba(var(--ui-line-rgb), 0.68);
     }
-    @keyframes textBreathe {
-      0%, 100% { opacity: 0.78; }
-      50% { opacity: 1; }
+    @keyframes starlightSheen {
+      0%, 100% { background-position: 0% 50%; opacity: 0.84; }
+      50% { background-position: 100% 50%; opacity: 1; }
     }
     @keyframes rippleOut {
       0% { transform: scale(0.75); opacity: 0.85; }
@@ -321,8 +438,9 @@
         <div class="launch-ripple r2"></div>
       </div>
       <div class="launch-text-group">
+        <div class="launch-ornament" aria-hidden="true"><i></i><em></em><i></i></div>
         <div class="launch-title">轻触唤醒星海</div>
-        <div class="launch-sub">Click Anywhere To Begin</div>
+        <div class="launch-sub">Touch to Awaken</div>
       </div>
     </div>
   </div>
@@ -332,6 +450,7 @@
   <!-- 隐藏定制祝福语（仅通过 URL ?to=...&msg=... 启用，平时默认不显示） -->
   <div id="wishGreeting" aria-live="polite">
     <div class="greet-en">Merry Christmas</div>
+    <div class="greet-divider" aria-hidden="true"></div>
     <div class="greet-to" id="greetTo"></div>
     <div class="greet-lines" id="greetLines"></div>
   </div>
@@ -391,7 +510,16 @@
     if (hasCustomGreeting) {
       wishGreetingEl.classList.add('enabled');
       if (greetToParam) {
-        greetToEl.textContent = /^to\b/i.test(greetToParam) ? greetToParam : `TO: ${greetToParam}`;
+        const cleanName = greetToParam.replace(/^to\s*[:：]?\s*/i, '').trim() || greetToParam;
+        greetToEl.innerHTML = '';
+        const lbl = document.createElement('span');
+        lbl.className = 'greet-to-label';
+        lbl.textContent = 'TO';
+        const nm = document.createElement('span');
+        nm.className = 'greet-to-name';
+        nm.textContent = cleanName;
+        greetToEl.appendChild(lbl);
+        greetToEl.appendChild(nm);
       } else {
         greetToEl.style.display = 'none';
       }
@@ -3339,25 +3467,29 @@
         name: '樱花粉钻',
         mat: new Float32Array([1.0, 0.0, 0.0,  0.0, 1.0, 0.0,  0.0, 0.0, 1.0]),
         lift: new Float32Array([1.022, 0.978, 1.012]),
-        sky: new Float32Array([0.005, 0.003, 0.011])
+        sky: new Float32Array([0.005, 0.003, 0.011]),
+        ui: { glow: '255, 158, 216', line: '255, 206, 236', gradA: '#fffafe', gradB: '#f3b5dc', accent: '#f49ac6' }
       },
       {
         name: '极夜冰蓝',
         mat: new Float32Array([0.08, 0.26, 0.72,  0.72, 0.52, 0.06,  0.18, 0.30, 0.40]),
         lift: new Float32Array([0.975, 1.005, 1.040]),
-        sky: new Float32Array([0.002, 0.005, 0.014])
+        sky: new Float32Array([0.002, 0.005, 0.014]),
+        ui: { glow: '126, 198, 255', line: '198, 230, 255', gradA: '#f7fcff', gradB: '#a4d2ff', accent: '#8ecaff' }
       },
       {
         name: '香槟黑金',
         mat: new Float32Array([0.88, 0.52, 0.06,  0.16, 0.52, 0.54,  0.10, 0.06, 0.32]),
         lift: new Float32Array([1.035, 1.005, 0.945]),
-        sky: new Float32Array([0.008, 0.006, 0.002])
+        sky: new Float32Array([0.008, 0.006, 0.002]),
+        ui: { glow: '255, 210, 134', line: '255, 232, 186', gradA: '#fffdf6', gradB: '#efd091', accent: '#ebc47a' }
       },
       {
         name: '极光幻紫',
         mat: new Float32Array([0.42, 0.05, 0.64,  0.08, 0.74, 0.04,  0.34, 0.22, 0.72]),
         lift: new Float32Array([0.985, 0.985, 1.055]),
-        sky: new Float32Array([0.005, 0.002, 0.015])
+        sky: new Float32Array([0.005, 0.002, 0.015]),
+        ui: { glow: '192, 152, 255', line: '226, 206, 255', gradA: '#fcf8ff', gradB: '#ceb3ff', accent: '#c39eff' }
       }
     ];
 
@@ -3370,12 +3502,23 @@
     const curThemeLift = new Float32Array(THEMES[themeIndex].lift);
     const curSkyTint = new Float32Array(THEMES[themeIndex].sky);
 
+    function applyThemeUI(idx) {
+      const ui = THEMES[idx].ui;
+      const root = document.documentElement.style;
+      root.setProperty('--ui-glow-rgb', ui.glow);
+      root.setProperty('--ui-line-rgb', ui.line);
+      root.setProperty('--ui-grad-a', ui.gradA);
+      root.setProperty('--ui-grad-b', ui.gradB);
+      root.setProperty('--ui-accent', ui.accent);
+    }
+
     function syncThemeButtons() {
       btnTheme.textContent = THEMES[themeIndex].name;
       btnCycle.textContent = themeCycle ? '流光: 开' : '流光: 关';
       btnCycle.classList.toggle('active', themeCycle);
       btnSound.textContent = audio.enabled ? '音效: 开' : '音效: 关';
       btnSound.classList.toggle('active', audio.enabled);
+      applyThemeUI(themeIndex);
     }
     syncThemeButtons();
 
@@ -3820,6 +3963,7 @@
         if (idxA !== themeIndex) {
           themeIndex = idxA;
           btnTheme.textContent = THEMES[themeIndex].name;
+          applyThemeUI(themeIndex);
         }
       } else {
         const targetTheme = THEMES[themeIndex];
