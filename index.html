@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#05020a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="极夜流星坠湖、六芒冰晶雪花法阵与粉钻星尘圣诞树 3D WebGL2 粒子互动体验。" />
+  <meta name="description" content="Interactive 3D WebGL2 particle Christmas tree featuring a polar meteor dive, six-pointed crystal snowflake sigil, HDR bloom, and procedural starlight music box." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="流星冰晶法阵 · 粉钻星尘圣诞树" />
-  <meta property="og:description" content="轻触唤醒星海：极夜流星坠湖，六芒冰晶绽放，万千星尘为你织就一棵会呼吸的 3D 粉钻圣诞树。" />
+  <meta property="og:title" content="Starlight · 3D Particle Christmas Tree" />
+  <meta property="og:description" content="Touch to awaken the starlight: a polar meteor dives into a star lake, blooms into a crystal snowflake sigil, and rises into a luminous 3D Christmas tree." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090310'/%3E%3Cg stroke='%23f8a4d4' stroke-width='2.4' stroke-linecap='round' fill='none'%3E%3Cline x1='32' y1='8' x2='32' y2='56'/%3E%3Cline x1='11.2' y1='20' x2='52.8' y2='44'/%3E%3Cline x1='52.8' y1='20' x2='11.2' y2='44'/%3E%3Ccircle cx='32' cy='32' r='11' stroke='%23ffe4f5' stroke-width='1.8'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Noto+Serif+SC:wght@200;300;400&display=swap" />
-  <title>流星冰晶法阵 · 粉钻星尘圣诞树 3D 粒子动画</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" />
+  <title>Starlight · 3D Particle Christmas Tree</title>
   <style>
     :root {
       --ui-glow-rgb: 255, 158, 216;
@@ -22,7 +22,6 @@
       --ui-grad-a: #fffafe;
       --ui-grad-b: #f3b5dc;
       --ui-accent: #f49ac6;
-      --font-serif-cn: "Noto Serif SC", "Songti SC", "Hiragino Mincho ProN", "STSong", "PingFang SC", serif;
       --font-serif-en: "Cormorant Garamond", "Didot", "Bodoni 72", "Baskerville", Georgia, serif;
     }
     *, *::before, *::after {
@@ -134,11 +133,12 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       color: rgba(255, 244, 251, 0.94);
-      font-family: var(--font-serif-cn);
+      font-family: var(--font-serif-en);
       font-size: 12px;
-      font-weight: 300;
-      letter-spacing: 0.24em;
-      text-indent: 0.24em;
+      font-weight: 400;
+      letter-spacing: 0.26em;
+      text-indent: 0.26em;
+      text-transform: uppercase;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease, transform 0.35s ease;
@@ -216,10 +216,11 @@
       text-transform: uppercase;
     }
     .greet-to-name {
-      font-family: var(--font-serif-cn);
+      font-family: var(--font-serif-en);
+      font-style: italic;
       font-weight: 300;
-      font-size: clamp(18px, 1.95vw, 24px);
-      letter-spacing: 0.22em;
+      font-size: clamp(22px, 2.35vw, 30px);
+      letter-spacing: 0.08em;
       background: linear-gradient(120deg, #ffffff 15%, var(--ui-grad-a) 55%, var(--ui-grad-b) 100%);
       -webkit-background-clip: text;
       background-clip: text;
@@ -229,14 +230,14 @@
     .greet-lines {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
     .greet-line {
-      font-family: var(--font-serif-cn);
+      font-family: var(--font-serif-en);
       font-weight: 300;
-      font-size: clamp(14px, 1.3vw, 17px);
-      line-height: 1.92;
-      letter-spacing: 0.20em;
+      font-size: clamp(16px, 1.55vw, 20px);
+      line-height: 1.78;
+      letter-spacing: 0.08em;
       color: rgba(255, 246, 252, 0.93);
       text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6), 0 0 14px rgba(var(--ui-glow-rgb), 0.30);
       opacity: 0;
@@ -374,11 +375,12 @@
       box-shadow: 0 0 9px rgba(var(--ui-glow-rgb), 0.9);
     }
     .launch-title {
-      font-family: var(--font-serif-cn);
-      font-size: clamp(15px, 1.85vw, 19px);
+      font-family: var(--font-serif-en);
+      font-style: italic;
+      font-size: clamp(23px, 2.5vw, 29px);
       font-weight: 300;
-      letter-spacing: 0.52em;
-      text-indent: 0.52em;
+      letter-spacing: 0.14em;
+      text-indent: 0.14em;
       background: linear-gradient(
         108deg,
         rgba(var(--ui-line-rgb), 0.86) 0%,
@@ -395,14 +397,15 @@
       animation: starlightSheen 5.6s ease-in-out infinite;
     }
     .launch-sub {
-      margin-top: 11px;
+      margin-top: 10px;
       font-family: var(--font-serif-en);
-      font-style: italic;
-      font-weight: 300;
-      font-size: clamp(12px, 1.25vw, 14px);
-      letter-spacing: 0.24em;
-      text-indent: 0.24em;
-      color: rgba(var(--ui-line-rgb), 0.68);
+      font-style: normal;
+      font-weight: 400;
+      font-size: 10px;
+      letter-spacing: 0.44em;
+      text-indent: 0.44em;
+      text-transform: uppercase;
+      color: rgba(var(--ui-line-rgb), 0.52);
     }
     @keyframes starlightSheen {
       0%, 100% { background-position: 0% 50%; opacity: 0.84; }
@@ -430,8 +433,8 @@
 <body>
   <canvas id="stage"></canvas>
 
-  <!-- 纯 3D 粒子星核点击启动封面（移除生硬矢量贴图，完全由 WebGL2 实时星盘呼吸呈现） -->
-  <div id="launchOverlay" role="button" tabindex="0" aria-label="点击开启星海圣诞粒子动画">
+  <!-- 纯 3D 粒子星核点击启动封面（纯英文高定衬线排版） -->
+  <div id="launchOverlay" role="button" tabindex="0" aria-label="Touch to awaken the starlight Christmas tree">
     <div class="launch-center">
       <div class="sigil-trigger">
         <div class="launch-ripple r1"></div>
@@ -439,8 +442,8 @@
       </div>
       <div class="launch-text-group">
         <div class="launch-ornament" aria-hidden="true"><i></i><em></em><i></i></div>
-        <div class="launch-title">轻触唤醒星海</div>
-        <div class="launch-sub">Touch to Awaken</div>
+        <div class="launch-title">Touch to Awaken</div>
+        <div class="launch-sub">Tap Anywhere</div>
       </div>
     </div>
   </div>
@@ -456,20 +459,20 @@
   </div>
 
   <div id="hud">
-    <button id="btnCover" title="返回启动封面">封面</button>
-    <button id="btnReplay" title="从头播放 (R)">重播</button>
-    <button id="btnPause" title="暂停/继续 (Space)">暂停</button>
+    <button id="btnCover" title="Return to Cover">Cover</button>
+    <button id="btnReplay" title="Replay (R)">Replay</button>
+    <button id="btnPause" title="Pause / Play (Space)">Pause</button>
     <div class="timeline">
       <input id="scrub" type="range" min="0" max="20" step="0.02" value="0" />
       <span class="time-label" id="timeLabel">0.0s</span>
     </div>
-    <button id="btnTheme" title="切换高定配色 (1-4)">樱花粉钻</button>
-    <button id="btnCycle" title="自动流光渐变 (C)">流光: 关</button>
-    <button id="btnSound" title="开关星光八音盒与音效 (M)">音效: 开</button>
-    <button id="btnLoop" title="切换自动循环 (L)">循环: 关</button>
+    <button id="btnTheme" title="Switch Theme (1-4)">Sakura Rose</button>
+    <button id="btnCycle" title="Auto Color Flow (C)">Flow: Off</button>
+    <button id="btnSound" title="Toggle Music & SFX (M)">Sound: On</button>
+    <button id="btnLoop" title="Toggle Auto Loop (L)">Loop: Off</button>
   </div>
 
-  <div id="fallback">当前浏览器不支持 WebGL2，请使用最新版 Chrome / Edge / Safari 打开。</div>
+  <div id="fallback">WebGL2 is required. Please open this page in the latest Chrome, Safari, or Edge.</div>
 
   <script>
   (() => {
@@ -523,7 +526,7 @@
       } else {
         greetToEl.style.display = 'none';
       }
-      const lines = (greetMsgParam || '圣诞快乐！|愿这个冬天，爱与好运同在，|眉目舒展，顺问冬安。').split('|').filter(Boolean);
+      const lines = (greetMsgParam || 'May starlight and warmth|fill your winter night,|and every wish come true.').split('|').filter(Boolean);
       greetLinesEl.innerHTML = '';
       lines.forEach((line, idx) => {
         const div = document.createElement('div');
@@ -3464,28 +3467,28 @@
     // 注：GLSL uniformMatrix3fv 按列主序传入 [r0, g0, b0,  r1, g1, b1,  r2, g2, b2]
     const THEMES = [
       {
-        name: '樱花粉钻',
+        name: 'Sakura Rose',
         mat: new Float32Array([1.0, 0.0, 0.0,  0.0, 1.0, 0.0,  0.0, 0.0, 1.0]),
         lift: new Float32Array([1.022, 0.978, 1.012]),
         sky: new Float32Array([0.005, 0.003, 0.011]),
         ui: { glow: '255, 158, 216', line: '255, 206, 236', gradA: '#fffafe', gradB: '#f3b5dc', accent: '#f49ac6' }
       },
       {
-        name: '极夜冰蓝',
+        name: 'Arctic Ice',
         mat: new Float32Array([0.08, 0.26, 0.72,  0.72, 0.52, 0.06,  0.18, 0.30, 0.40]),
         lift: new Float32Array([0.975, 1.005, 1.040]),
         sky: new Float32Array([0.002, 0.005, 0.014]),
         ui: { glow: '126, 198, 255', line: '198, 230, 255', gradA: '#f7fcff', gradB: '#a4d2ff', accent: '#8ecaff' }
       },
       {
-        name: '香槟黑金',
+        name: 'Champagne Gold',
         mat: new Float32Array([0.88, 0.52, 0.06,  0.16, 0.52, 0.54,  0.10, 0.06, 0.32]),
         lift: new Float32Array([1.035, 1.005, 0.945]),
         sky: new Float32Array([0.008, 0.006, 0.002]),
         ui: { glow: '255, 210, 134', line: '255, 232, 186', gradA: '#fffdf6', gradB: '#efd091', accent: '#ebc47a' }
       },
       {
-        name: '极光幻紫',
+        name: 'Aurora Violet',
         mat: new Float32Array([0.42, 0.05, 0.64,  0.08, 0.74, 0.04,  0.34, 0.22, 0.72]),
         lift: new Float32Array([0.985, 0.985, 1.055]),
         sky: new Float32Array([0.005, 0.002, 0.015]),
@@ -3514,9 +3517,9 @@
 
     function syncThemeButtons() {
       btnTheme.textContent = THEMES[themeIndex].name;
-      btnCycle.textContent = themeCycle ? '流光: 开' : '流光: 关';
+      btnCycle.textContent = themeCycle ? 'Flow: On' : 'Flow: Off';
       btnCycle.classList.toggle('active', themeCycle);
-      btnSound.textContent = audio.enabled ? '音效: 开' : '音效: 关';
+      btnSound.textContent = audio.enabled ? 'Sound: On' : 'Sound: Off';
       btnSound.classList.toggle('active', audio.enabled);
       applyThemeUI(themeIndex);
     }
@@ -3527,20 +3530,20 @@
       themeCycle = false;
       themeCyclePhase = themeIndex;
       syncThemeButtons();
-      if (announce) showToast(`主题 · ${THEMES[themeIndex].name}`);
+      if (announce) showToast(THEMES[themeIndex].name);
     }
 
     function toggleThemeCycle(announce = true) {
       themeCycle = !themeCycle;
       if (themeCycle) themeCyclePhase = themeIndex;
       syncThemeButtons();
-      if (announce) showToast(themeCycle ? '流光渐变已开启' : `已定格 · ${THEMES[themeIndex].name}`);
+      if (announce) showToast(themeCycle ? 'Color Flow · On' : THEMES[themeIndex].name);
     }
 
     function toggleSound(announce = true) {
       audio.setEnabled(!audio.enabled);
       syncThemeButtons();
-      if (announce) showToast(audio.enabled ? '星光音效已开启' : '音效已静音');
+      if (announce) showToast(audio.enabled ? 'Sound · On' : 'Sound · Muted');
     }
 
     // =========================================================================
@@ -3692,7 +3695,7 @@
       if (started) return;
       started = true;
       paused = false;
-      btnPause.textContent = '暂停';
+      btnPause.textContent = 'Pause';
       animTime = 0.0;
       launchAge = 0.0;
       targetHover = 0.0;
@@ -3712,7 +3715,7 @@
       clearTimeout(hideOverlayTimer);
       started = false;
       paused = false;
-      btnPause.textContent = '暂停';
+      btnPause.textContent = 'Pause';
       animTime = 0.0;
       launchAge = -1.0;
       targetUserYaw = 0.0;
@@ -3795,7 +3798,7 @@
       launchAge = 0.0;
       animTime = 0.0;
       paused = false;
-      btnPause.textContent = '暂停';
+      btnPause.textContent = 'Pause';
       clearWishes();
       audio.ensureStarted();
       audio.resetTimeline();
@@ -3804,7 +3807,7 @@
     btnCover.addEventListener('click', returnToCover);
     btnReplay.addEventListener('click', resetAnimation);
     btnPause.addEventListener('click', () => {
-      paused = !paused; btnPause.textContent = paused ? '继续' : '暂停';
+      paused = !paused; btnPause.textContent = paused ? 'Play' : 'Pause';
     });
     btnTheme.addEventListener('click', () => {
       selectTheme(themeIndex + 1, true);
@@ -3819,7 +3822,7 @@
       revealHud();
     });
     btnLoop.addEventListener('click', () => {
-      autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? '循环: 开' : '循环: 关';
+      autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? 'Loop: On' : 'Loop: Off';
     });
     scrubEl.addEventListener('input', () => {
       if (!started) startExperience();
@@ -3835,11 +3838,11 @@
         return;
       }
       if (e.code === 'Space') {
-        e.preventDefault(); paused = !paused; btnPause.textContent = paused ? '继续' : '暂停'; revealHud();
+        e.preventDefault(); paused = !paused; btnPause.textContent = paused ? 'Play' : 'Pause'; revealHud();
       } else if (e.key === 'r' || e.key === 'R') {
         resetAnimation(); revealHud();
       } else if (e.key === 'l' || e.key === 'L') {
-        autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? '循环: 开' : '循环: 关'; revealHud();
+        autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? 'Loop: On' : 'Loop: Off'; revealHud();
       } else if (e.key === 'c' || e.key === 'C') {
         toggleThemeCycle(true); revealHud();
       } else if (e.key === 'm' || e.key === 'M') {
