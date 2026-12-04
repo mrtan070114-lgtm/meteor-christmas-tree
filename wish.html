@@ -1165,9 +1165,13 @@
       return tokens.join('');
     }
 
-    // 预构建全量代码行（尾部衔接前 36 行以便成树后实现无缝无限慢速滚动！）
-    const CODE_LOOP_TAIL = 36;
-    const CODE_FULL_LINES = STARLIGHT_CODE.concat([''], STARLIGHT_CODE.slice(0, CODE_LOOP_TAIL));
+    // 预构建全量代码行（尾部衔接完整两轮副本，确保 1080p/4K 大屏无缝无限丝滑滚动到底！）
+    const CODE_LOOP_COPIES = 2;
+    const CODE_FULL_LINES = STARLIGHT_CODE.slice();
+    for (let c = 0; c < CODE_LOOP_COPIES; c++) {
+      CODE_FULL_LINES.push('');
+      for (let i = 0; i < STARLIGHT_CODE.length; i++) CODE_FULL_LINES.push(STARLIGHT_CODE[i]);
+    }
     const CODE_CUM_CHARS = [];
     let codeTotalChars = 0;
     for (let i = 0; i < STARLIGHT_CODE.length; i++) {
@@ -1179,19 +1183,21 @@
     const codeLineEls = [];
     const codeHtmlFull = STARLIGHT_CODE.map(highlightCodeLine);
     {
+      const stride = STARLIGHT_CODE.length + 1;
       const frag = document.createDocumentFragment();
       CODE_FULL_LINES.forEach((raw, idx) => {
         const lineDiv = document.createElement('div');
         lineDiv.className = 'code-line';
+        const modIdx = idx % stride;
+        const isGap = modIdx === STARLIGHT_CODE.length;
         const numSpan = document.createElement('span');
         numSpan.className = 'cl-num';
-        const logicalNum = (idx % (STARLIGHT_CODE.length + 1)) + 1;
-        numSpan.textContent = idx === STARLIGHT_CODE.length ? '' : String(logicalNum).padStart(2, '0');
+        numSpan.textContent = isGap ? '' : String(modIdx + 1).padStart(2, '0');
         const bodySpan = document.createElement('span');
         bodySpan.className = 'cl-body';
         bodySpan.innerHTML = idx < STARLIGHT_CODE.length
           ? ''
-          : (idx === STARLIGHT_CODE.length ? '' : codeHtmlFull[idx - STARLIGHT_CODE.length - 1]);
+          : (isGap ? '' : codeHtmlFull[modIdx]);
         lineDiv.appendChild(numSpan);
         lineDiv.appendChild(bodySpan);
         if (idx >= STARLIGHT_CODE.length) lineDiv.style.display = 'none';
@@ -1209,12 +1215,13 @@
       codeStageEl.classList.toggle('visible', show);
       if (!show) return;
 
-      // 0.0s ~ 13.6s 随分镜进度实时逐字编写，13.6s 之后全量呈现并丝滑循环缓滚
-      const typeDuration = 13.6;
+      // 0.0s ~ 13.0s 随分镜进度实时亚像素逐字编写与平滑上移，13.0s 后全量无缝持续滚动直至结束！
+      const typeDuration = 13.0;
       const isFull = t >= typeDuration;
-      const targetChars = isFull
+      const exactChars = isFull
         ? codeTotalChars
-        : Math.floor(clamp((t + 0.35) / (typeDuration + 0.35), 0, 1) * codeTotalChars);
+        : clamp((t + 0.35) / (typeDuration + 0.35), 0, 1) * codeTotalChars;
+      const targetChars = Math.floor(exactChars);
 
       if (targetChars !== lastCodeCharCount || isFull !== lastCodeFullMode) {
         lastCodeCharCount = targetChars;
@@ -1248,22 +1255,28 @@
         }
       }
 
-      const lineH = codeLineEls[0].offsetHeight || 19;
+      const lineH = codeLineEls[0].getBoundingClientRect().height || codeLineEls[0].offsetHeight || 19;
       const viewH = codeViewportEl.clientHeight || 540;
-      let activeLineIdx = STARLIGHT_CODE.length - 1;
+      let activeLineFloat = STARLIGHT_CODE.length - 1;
       if (!isFull) {
         for (let i = 0; i < STARLIGHT_CODE.length; i++) {
-          if (targetChars <= CODE_CUM_CHARS[i]) { activeLineIdx = i; break; }
+          const prevEnd = i === 0 ? 0 : CODE_CUM_CHARS[i - 1];
+          const curEnd = CODE_CUM_CHARS[i];
+          if (exactChars <= curEnd) {
+            const frac = (exactChars - prevEnd) / Math.max(1, curEnd - prevEnd);
+            activeLineFloat = i + clamp(frac, 0, 1);
+            break;
+          }
         }
       }
-      const typingY = Math.max(0, (activeLineIdx + 3) * lineH - viewH * 0.78);
+      const typingY = Math.max(0, (activeLineFloat + 3.0) * lineH - viewH * 0.78);
       if (!isFull) {
-        codeTrackEl.style.transform = `translate3d(0, ${-typingY.toFixed(1)}px, 0)`;
+        codeTrackEl.style.transform = `translate3d(0, ${-typingY.toFixed(2)}px, 0)`;
       } else {
         const singleCopyH = (STARLIGHT_CODE.length + 1) * lineH;
-        const drift = (t - typeDuration) * (lineH * 0.65);
+        const drift = (t - typeDuration) * (lineH * 2.65);
         const scrollY = (typingY + drift) % Math.max(1, singleCopyH);
-        codeTrackEl.style.transform = `translate3d(0, ${-scrollY.toFixed(1)}px, 0)`;
+        codeTrackEl.style.transform = `translate3d(0, ${-scrollY.toFixed(2)}px, 0)`;
       }
     }
 
