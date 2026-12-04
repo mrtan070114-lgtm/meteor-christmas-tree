@@ -133,12 +133,11 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       color: rgba(255, 244, 251, 0.94);
-      font-family: var(--font-serif-en);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
       font-size: 12px;
-      font-weight: 400;
-      letter-spacing: 0.26em;
-      text-indent: 0.26em;
-      text-transform: uppercase;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-indent: 0.14em;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease, transform 0.35s ease;
@@ -459,17 +458,17 @@
   </div>
 
   <div id="hud">
-    <button id="btnCover" title="Return to Cover">Cover</button>
-    <button id="btnReplay" title="Replay (R)">Replay</button>
-    <button id="btnPause" title="Pause / Play (Space)">Pause</button>
+    <button id="btnCover" title="返回启动封面">封面</button>
+    <button id="btnReplay" title="从头播放 (R)">重播</button>
+    <button id="btnPause" title="暂停 / 继续 (Space)">暂停</button>
     <div class="timeline">
       <input id="scrub" type="range" min="0" max="20" step="0.02" value="0" />
       <span class="time-label" id="timeLabel">0.0s</span>
     </div>
-    <button id="btnTheme" title="Switch Theme (1-4)">Sakura Rose</button>
-    <button id="btnCycle" title="Auto Color Flow (C)">Flow: Off</button>
-    <button id="btnSound" title="Toggle Music & SFX (M)">Sound: On</button>
-    <button id="btnLoop" title="Toggle Auto Loop (L)">Loop: Off</button>
+    <button id="btnTheme" title="切换高定配色 (1-4)">樱花粉钻</button>
+    <button id="btnCycle" title="自动流光渐变 (C)">流光: 关</button>
+    <button id="btnSound" title="开关星光八音盒与音效 (M)">音效: 开</button>
+    <button id="btnLoop" title="切换自动循环 (L)">循环: 关</button>
   </div>
 
   <div id="fallback">WebGL2 is required. Please open this page in the latest Chrome, Safari, or Edge.</div>
@@ -3467,28 +3466,28 @@
     // 注：GLSL uniformMatrix3fv 按列主序传入 [r0, g0, b0,  r1, g1, b1,  r2, g2, b2]
     const THEMES = [
       {
-        name: 'Sakura Rose',
+        name: '樱花粉钻',
         mat: new Float32Array([1.0, 0.0, 0.0,  0.0, 1.0, 0.0,  0.0, 0.0, 1.0]),
         lift: new Float32Array([1.022, 0.978, 1.012]),
         sky: new Float32Array([0.005, 0.003, 0.011]),
         ui: { glow: '255, 158, 216', line: '255, 206, 236', gradA: '#fffafe', gradB: '#f3b5dc', accent: '#f49ac6' }
       },
       {
-        name: 'Arctic Ice',
+        name: '极夜冰蓝',
         mat: new Float32Array([0.08, 0.26, 0.72,  0.72, 0.52, 0.06,  0.18, 0.30, 0.40]),
         lift: new Float32Array([0.975, 1.005, 1.040]),
         sky: new Float32Array([0.002, 0.005, 0.014]),
         ui: { glow: '126, 198, 255', line: '198, 230, 255', gradA: '#f7fcff', gradB: '#a4d2ff', accent: '#8ecaff' }
       },
       {
-        name: 'Champagne Gold',
+        name: '香槟黑金',
         mat: new Float32Array([0.88, 0.52, 0.06,  0.16, 0.52, 0.54,  0.10, 0.06, 0.32]),
         lift: new Float32Array([1.035, 1.005, 0.945]),
         sky: new Float32Array([0.008, 0.006, 0.002]),
         ui: { glow: '255, 210, 134', line: '255, 232, 186', gradA: '#fffdf6', gradB: '#efd091', accent: '#ebc47a' }
       },
       {
-        name: 'Aurora Violet',
+        name: '极光幻紫',
         mat: new Float32Array([0.42, 0.05, 0.64,  0.08, 0.74, 0.04,  0.34, 0.22, 0.72]),
         lift: new Float32Array([0.985, 0.985, 1.055]),
         sky: new Float32Array([0.005, 0.002, 0.015]),
@@ -3517,9 +3516,9 @@
 
     function syncThemeButtons() {
       btnTheme.textContent = THEMES[themeIndex].name;
-      btnCycle.textContent = themeCycle ? 'Flow: On' : 'Flow: Off';
+      btnCycle.textContent = themeCycle ? '流光: 开' : '流光: 关';
       btnCycle.classList.toggle('active', themeCycle);
-      btnSound.textContent = audio.enabled ? 'Sound: On' : 'Sound: Off';
+      btnSound.textContent = audio.enabled ? '音效: 开' : '音效: 关';
       btnSound.classList.toggle('active', audio.enabled);
       applyThemeUI(themeIndex);
     }
@@ -3530,20 +3529,20 @@
       themeCycle = false;
       themeCyclePhase = themeIndex;
       syncThemeButtons();
-      if (announce) showToast(THEMES[themeIndex].name);
+      if (announce) showToast(`主题 · ${THEMES[themeIndex].name}`);
     }
 
     function toggleThemeCycle(announce = true) {
       themeCycle = !themeCycle;
       if (themeCycle) themeCyclePhase = themeIndex;
       syncThemeButtons();
-      if (announce) showToast(themeCycle ? 'Color Flow · On' : THEMES[themeIndex].name);
+      if (announce) showToast(themeCycle ? '流光渐变已开启' : `已定格 · ${THEMES[themeIndex].name}`);
     }
 
     function toggleSound(announce = true) {
       audio.setEnabled(!audio.enabled);
       syncThemeButtons();
-      if (announce) showToast(audio.enabled ? 'Sound · On' : 'Sound · Muted');
+      if (announce) showToast(audio.enabled ? '星光音效已开启' : '音效已静音');
     }
 
     // =========================================================================
@@ -3695,7 +3694,7 @@
       if (started) return;
       started = true;
       paused = false;
-      btnPause.textContent = 'Pause';
+      btnPause.textContent = '暂停';
       animTime = 0.0;
       launchAge = 0.0;
       targetHover = 0.0;
@@ -3715,7 +3714,7 @@
       clearTimeout(hideOverlayTimer);
       started = false;
       paused = false;
-      btnPause.textContent = 'Pause';
+      btnPause.textContent = '暂停';
       animTime = 0.0;
       launchAge = -1.0;
       targetUserYaw = 0.0;
@@ -3798,7 +3797,7 @@
       launchAge = 0.0;
       animTime = 0.0;
       paused = false;
-      btnPause.textContent = 'Pause';
+      btnPause.textContent = '暂停';
       clearWishes();
       audio.ensureStarted();
       audio.resetTimeline();
@@ -3807,7 +3806,7 @@
     btnCover.addEventListener('click', returnToCover);
     btnReplay.addEventListener('click', resetAnimation);
     btnPause.addEventListener('click', () => {
-      paused = !paused; btnPause.textContent = paused ? 'Play' : 'Pause';
+      paused = !paused; btnPause.textContent = paused ? '继续' : '暂停';
     });
     btnTheme.addEventListener('click', () => {
       selectTheme(themeIndex + 1, true);
@@ -3822,7 +3821,7 @@
       revealHud();
     });
     btnLoop.addEventListener('click', () => {
-      autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? 'Loop: On' : 'Loop: Off';
+      autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? '循环: 开' : '循环: 关';
     });
     scrubEl.addEventListener('input', () => {
       if (!started) startExperience();
@@ -3838,11 +3837,11 @@
         return;
       }
       if (e.code === 'Space') {
-        e.preventDefault(); paused = !paused; btnPause.textContent = paused ? 'Play' : 'Pause'; revealHud();
+        e.preventDefault(); paused = !paused; btnPause.textContent = paused ? '继续' : '暂停'; revealHud();
       } else if (e.key === 'r' || e.key === 'R') {
         resetAnimation(); revealHud();
       } else if (e.key === 'l' || e.key === 'L') {
-        autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? 'Loop: On' : 'Loop: Off'; revealHud();
+        autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? '循环: 开' : '循环: 关'; revealHud();
       } else if (e.key === 'c' || e.key === 'C') {
         toggleThemeCycle(true); revealHud();
       } else if (e.key === 'm' || e.key === 'M') {
