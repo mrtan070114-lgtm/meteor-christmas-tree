@@ -88,6 +88,138 @@
       font-variant-numeric: tabular-nums;
       color: rgba(255, 218, 236, 0.84);
     }
+    /* 点击启动封面层：与 3D 中央悬浮星盘精准同心融合 */
+    #launchOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: radial-gradient(circle at 50% 50%, rgba(30, 10, 32, 0.0) 0%, rgba(4, 1, 8, 0.28) 100%);
+      transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.72s ease;
+    }
+    #launchOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .launch-center {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sigil-trigger {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 198, 232, 0.08) 0%, rgba(210, 110, 185, 0.02) 56%, transparent 74%);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    }
+    #launchOverlay:hover .sigil-trigger {
+      transform: scale(1.07);
+      filter: drop-shadow(0 0 22px rgba(255, 162, 218, 0.55));
+    }
+    #launchOverlay.launching .sigil-trigger {
+      animation: triggerBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .sigil-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .ring-outer {
+      transform-origin: 66px 66px;
+      animation: spinSlow 26s linear infinite;
+    }
+    .ring-inner {
+      transform-origin: 66px 66px;
+      animation: spinReverse 18s linear infinite;
+    }
+    .star-core {
+      transform-origin: 66px 66px;
+      animation: starPulse 3.2s ease-in-out infinite;
+    }
+    .launch-ripple {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 192, 230, 0.72);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #launchOverlay.launching .launch-ripple.r1 {
+      animation: rippleOut 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    #launchOverlay.launching .launch-ripple.r2 {
+      animation: rippleOut 1.05s 0.10s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .launch-text-group {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-top: 44px;
+      white-space: nowrap;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #launchOverlay.launching .launch-text-group {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+    }
+    .launch-title {
+      font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+      font-size: clamp(16px, 2.2vw, 20px);
+      font-weight: 400;
+      letter-spacing: 0.34em;
+      text-indent: 0.34em;
+      color: rgba(255, 236, 248, 0.94);
+      text-shadow: 0 0 18px rgba(255, 150, 214, 0.55), 0 0 4px rgba(255, 220, 240, 0.45);
+      animation: textBreathe 3.4s ease-in-out infinite;
+    }
+    .launch-sub {
+      margin-top: 9px;
+      font-size: 10px;
+      letter-spacing: 0.36em;
+      text-indent: 0.36em;
+      color: rgba(235, 194, 222, 0.58);
+      text-transform: uppercase;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes starPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.84; }
+      50% { transform: scale(1.09); opacity: 1; }
+    }
+    @keyframes textBreathe {
+      0%, 100% { opacity: 0.78; }
+      50% { opacity: 1; }
+    }
+    @keyframes triggerBurst {
+      0% { transform: scale(1); opacity: 1; }
+      24% { transform: scale(0.84); opacity: 1; filter: drop-shadow(0 0 36px rgba(255, 190, 235, 0.95)); }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+    @keyframes rippleOut {
+      0% { transform: scale(0.85); opacity: 0.88; }
+      100% { transform: scale(3.6); opacity: 0; }
+    }
+
     #fallback {
       position: fixed;
       inset: 0;
@@ -105,7 +237,47 @@
 <body>
   <canvas id="stage"></canvas>
 
+  <!-- 3D 星核同心点击启动封面（点击屏幕任意处或按回车/空格即刻唤醒流星！） -->
+  <div id="launchOverlay" role="button" tabindex="0" aria-label="点击开启星海圣诞粒子动画">
+    <div class="launch-center">
+      <div class="sigil-trigger">
+        <div class="launch-ripple r1"></div>
+        <div class="launch-ripple r2"></div>
+        <svg class="sigil-svg" viewBox="0 0 132 132" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="132" y2="132" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fff4fb" stop-opacity="0.92" />
+              <stop offset="50%" stop-color="#f796cf" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#c6d8ff" stop-opacity="0.86" />
+            </linearGradient>
+          </defs>
+          <g class="ring-outer">
+            <circle cx="66" cy="66" r="61" stroke="url(#ringGrad)" stroke-width="0.85" stroke-dasharray="3 6" opacity="0.72" />
+            <circle cx="66" cy="5" r="1.9" fill="#ffeaf7" />
+            <circle cx="66" cy="127" r="1.9" fill="#ffeaf7" />
+            <circle cx="5" cy="66" r="1.5" fill="#f7a8d8" />
+            <circle cx="127" cy="66" r="1.5" fill="#f7a8d8" />
+          </g>
+          <g class="ring-inner">
+            <circle cx="66" cy="66" r="47" stroke="url(#ringGrad)" stroke-width="0.95" opacity="0.62" />
+            <polygon points="66,24 102.4,87 29.6,87" stroke="#ffd4ee" stroke-width="0.65" opacity="0.34" />
+            <polygon points="66,108 102.4,45 29.6,45" stroke="#ffd4ee" stroke-width="0.65" opacity="0.34" />
+          </g>
+          <g class="star-core">
+            <path d="M66 44 L69.5 62.5 L88 66 L69.5 69.5 L66 88 L62.5 69.5 L44 66 L62.5 62.5 Z" fill="url(#ringGrad)" opacity="0.94" />
+            <path d="M66 54 L67.8 64.2 L78 66 L67.8 67.8 L66 78 L64.2 67.8 L54 66 L64.2 64.2 Z" fill="#ffffff" />
+          </g>
+        </svg>
+      </div>
+      <div class="launch-text-group">
+        <div class="launch-title">轻触唤醒星海</div>
+        <div class="launch-sub">Click Anywhere To Begin</div>
+      </div>
+    </div>
+  </div>
+
   <div id="hud">
+    <button id="btnCover" title="返回启动封面">封面</button>
     <button id="btnReplay" title="从头播放 (R)">重播</button>
     <button id="btnPause" title="暂停/继续 (Space)">暂停</button>
     <div class="timeline">
@@ -126,7 +298,9 @@
     // =========================================================================
     const canvas = document.getElementById('stage');
     const fallbackEl = document.getElementById('fallback');
+    const launchOverlayEl = document.getElementById('launchOverlay');
     const hudEl = document.getElementById('hud');
+    const btnCover = document.getElementById('btnCover');
     const btnReplay = document.getElementById('btnReplay');
     const btnPause = document.getElementById('btnPause');
     const btnLoop = document.getElementById('btnLoop');
@@ -135,6 +309,8 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const fixedTimeParam = urlParams.has('t') ? parseFloat(urlParams.get('t')) : null;
+    const forceIdleParam = urlParams.get('idle') === '1';
+    const autoStartParam = urlParams.get('autostart') === '1';
     const hideHudAlways = urlParams.get('clean') === '1';
 
     const gl = canvas.getContext('webgl2', {
@@ -1120,10 +1296,110 @@
       return { vao, count: COUNT };
     }
 
+    // 8.5 点击启动待机 3D 悬浮星尘星盘 & 点击爆发召唤流星粒子（4,600 颗）
+    function buildIdleOrbParticles() {
+      const rng = createRNG(20261204);
+      const COUNT = Math.round(4600 * qualityScale);
+      const pos = new Float32Array(COUNT * 4);   // (x, y, z, ringId: 0..2=三层倾角星环, 3=向心吸纳星尘, 4=中心星核)
+      const burst = new Float32Array(COUNT * 4); // (bx, by, bz, isSummoner: 0=全屏星花炸散, 1=冲向右上天际召唤流星！)
+      const info = new Float32Array(COUNT * 4);  // (seed, size, sparkle, phase)
+
+      const tilts = [
+        [0.48, 0.25, 1.48],
+        [-0.58, 0.42, 1.88],
+        [0.18, -0.68, 2.32]
+      ];
+
+      for (let i = 0; i < COUNT; i++) {
+        let x, y, z, kind;
+        const seed = rng();
+        if (i < COUNT * 0.54) {
+          // 3 层交错倾斜的悬浮星尘陀螺星轨环
+          const rIdx = i % 3;
+          const [tx, tz, rad] = tilts[rIdx];
+          const a = rng() * Math.PI * 2;
+          const r = rad + (rng() + rng() - 1.0) * 0.14;
+          const px = Math.cos(a) * r;
+          const py = (rng() - 0.5) * 0.08;
+          const pz = Math.sin(a) * r;
+          // 旋转倾角
+          const cx = Math.cos(tx), sx = Math.sin(tx);
+          const cz = Math.cos(tz), sz = Math.sin(tz);
+          const y1 = py * cx - pz * sx, z1 = py * sx + pz * cx;
+          x = px * cz - y1 * sz;
+          y = px * sz + y1 * cz;
+          z = z1;
+          kind = rIdx;
+        } else if (i < COUNT * 0.84) {
+          // 周围缓慢向心螺旋汇聚的星风微粒
+          const a = rng() * Math.PI * 2;
+          const u = rng() * 2 - 1;
+          const sr = Math.sqrt(Math.max(0, 1 - u * u));
+          const rad = mix(1.4, 5.2, Math.pow(rng(), 0.8));
+          x = sr * Math.cos(a) * rad;
+          y = u * rad * 0.68;
+          z = sr * Math.sin(a) * rad;
+          kind = 3.0;
+        } else {
+          // 中央璀璨星芒花核
+          const a = rng() * Math.PI * 2;
+          const u = rng() * 2 - 1;
+          const sr = Math.sqrt(Math.max(0, 1 - u * u));
+          const rad = Math.pow(rng(), 1.4) * 0.72;
+          x = sr * Math.cos(a) * rad;
+          y = u * rad;
+          z = sr * Math.sin(a) * rad;
+          kind = 4.0;
+        }
+
+        const isSummoner = rng() < 0.42 ? 1.0 : 0.0;
+        let bx, by, bz;
+        if (isSummoner > 0.5) {
+          // 冲向右上极夜天际流星起点 (10.6, 6.4, -4.6) 的星光召唤束
+          bx = 10.6 + (rng() - 0.5) * 2.2;
+          by = 6.4 + (rng() - 0.5) * 1.8;
+          bz = -4.6 + (rng() - 0.5) * 2.2;
+        } else {
+          // 球形绚丽向外炸散的星花冲击波
+          const a = rng() * Math.PI * 2;
+          const u = rng() * 2 - 1;
+          const sr = Math.sqrt(Math.max(0, 1 - u * u));
+          const spd = mix(3.2, 11.5, Math.pow(rng(), 0.72));
+          bx = sr * Math.cos(a) * spd;
+          by = u * spd * 0.82;
+          bz = sr * Math.sin(a) * spd;
+        }
+
+        const p4 = i * 4;
+        pos[p4] = x; pos[p4 + 1] = y; pos[p4 + 2] = z; pos[p4 + 3] = kind;
+        burst[p4] = bx; burst[p4 + 1] = by; burst[p4 + 2] = bz; burst[p4 + 3] = isSummoner;
+        info[p4] = seed;
+        info[p4 + 1] = kind >= 3.5 ? mix(1.8, 3.8, rng()) : mix(1.1, 2.8, Math.pow(rng(), 1.4));
+        info[p4 + 2] = rng() < 0.16 ? mix(0.65, 1.0, rng()) : 0.0;
+        info[p4 + 3] = rng() * Math.PI * 2;
+      }
+
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const bindAttr = (loc, arr) => {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0);
+      };
+      bindAttr(0, pos);
+      bindAttr(1, burst);
+      bindAttr(2, info);
+      gl.bindVertexArray(null);
+      return { vao, count: COUNT };
+    }
+
     const meteorTrailGeo = buildMeteorAndTrails();
     const ribbonParticles = buildRibbonParticles();
     const heartParticles = buildHeartParticles();
     const snowParticles = buildSnowParticles();
+    const idleOrbGeo = buildIdleOrbParticles();
 
     // =========================================================================
     // 9. 全套原创电影级 GLSL ES 3.00 着色器程序
@@ -2077,6 +2353,131 @@
       }
     `);
 
+    // 9.95 点击启动待机 3D 悬浮星尘星盘 & 点击爆散唤醒着色器
+    const idleOrbProg = createProgram(`#version 300 es
+      precision highp float;
+      layout(location = 0) in vec4 aPos;   // (x, y, z, kind)
+      layout(location = 1) in vec4 aBurst; // (bx, by, bz, isSummoner)
+      layout(location = 2) in vec4 aInfo;  // (seed, size, sparkle, phase)
+
+      uniform mat4 uProj;
+      uniform mat4 uView;
+      uniform float uIdleTime;
+      uniform float uLaunchAge; // <0: 待机悬浮呼吸; >=0: 点击触发蓄力收缩->爆散召唤流星!
+      uniform float uHover;
+      uniform float uDpr;
+      uniform float uAlpha;
+
+      out vec3 vColor;
+      out float vAlpha;
+      out float vSparkle;
+
+      mat2 rot2(float a) {
+        float c = cos(a), s = sin(a);
+        return mat2(c, -s, s, c);
+      }
+
+      void main() {
+        if (uAlpha <= 0.002) {
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          gl_PointSize = 0.0;
+          return;
+        }
+        float kind = aPos.w;
+        float isSummoner = aBurst.w;
+        float seed = aInfo.x, size = aInfo.y, sparkle = aInfo.z, phase = aInfo.w;
+
+        vec3 center = vec3(0.0, -0.85, 0.0);
+        vec3 p = aPos.xyz;
+        float spinMul = 1.0 + uHover * 0.45;
+
+        if (kind < 2.5) {
+          // 3 层陀螺星环各自错速旋转
+          float dir = mod(kind, 2.0) < 0.5 ? 1.0 : -1.0;
+          float ang = uIdleTime * (0.28 + kind * 0.09) * dir * spinMul;
+          p.xz = rot2(ang) * p.xz;
+          p.xy = rot2(ang * 0.42) * p.xy;
+        } else if (kind < 3.5) {
+          // 向心吸纳星风：循环向中央汇聚
+          float cycle = fract(seed + uIdleTime * 0.14 * spinMul);
+          float shrink = mix(1.0, 0.14, cycle);
+          p *= shrink;
+          p.xz = rot2(cycle * 2.4 + uIdleTime * 0.22) * p.xz;
+          p.y += sin(uIdleTime * 1.4 + phase) * 0.12;
+        } else {
+          // 中心星核柔呼吸
+          float pulse = 0.92 + 0.14 * sin(uIdleTime * 2.6 + phase);
+          p *= pulse * (1.0 + uHover * 0.16);
+          p.xz = rot2(uIdleTime * 0.45) * p.xz;
+        }
+
+        vec3 worldPos = center + p;
+        float fadeOut = 1.0;
+        float burstBoost = 0.0;
+
+        if (uLaunchAge >= 0.0) {
+          // 0.0 ~ 0.15s: 蓄力向心微缩闪耀
+          float charge = smoothstep(0.0, 0.15, uLaunchAge) * (1.0 - smoothstep(0.15, 0.28, uLaunchAge));
+          worldPos = mix(worldPos, center + p * 0.48, charge * 0.65);
+
+          // 0.14 ~ 1.08s: 全屏璀璨星花炸散 + 修长星光长虹弧线直冲右上天际点燃流星！
+          float pDelay = isSummoner > 0.5 ? seed * 0.34 : seed * 0.08;
+          float flyT = clamp((uLaunchAge - 0.12 - pDelay) / 0.72, 0.0, 1.0);
+          float flyEase = 1.0 - pow(1.0 - flyT, 2.4);
+          if (isSummoner > 0.5) {
+            vec3 targetSky = aBurst.xyz;
+            // 每颗粒子随相位微错开形成优美的星光流带长虹直指流星出生点
+            vec3 midCtrl = mix(worldPos, targetSky, 0.48) + vec3(-1.8, 2.8 + (seed - 0.5) * 0.9, 0.6);
+            float inv = 1.0 - flyEase;
+            worldPos = inv * inv * worldPos + 2.0 * inv * flyEase * midCtrl + flyEase * flyEase * targetSky;
+            fadeOut = 1.0 - smoothstep(0.62, 1.0, flyT);
+          } else {
+            worldPos += aBurst.xyz * flyEase;
+            worldPos.y -= flyT * flyT * 1.35;
+            fadeOut = 1.0 - smoothstep(0.45, 0.98, flyT);
+          }
+          burstBoost = exp(-pow((uLaunchAge - 0.16) * 7.5, 2.0)) * 1.35;
+        }
+
+        float tw = 0.56 + 0.44 * sin(uIdleTime * (2.8 + seed * 5.2) + phase);
+        vec3 colRing = mix(vec3(1.42, 0.72, 1.24), vec3(1.48, 1.62, 2.05), fract(seed * 4.3));
+        vec3 colCore = vec3(1.92, 1.54, 1.88);
+        vColor = mix(colRing, colCore, kind >= 3.5 ? 0.82 : 0.28) * (0.86 + 0.28 * uHover + burstBoost * 0.75);
+
+        float baseA = kind >= 3.5 ? 0.62 : (kind < 2.5 ? 0.42 : 0.28);
+        if (kind > 2.5 && kind < 3.5 && uLaunchAge < 0.0) {
+          float cyc = fract(seed + uIdleTime * 0.14 * spinMul);
+          baseA *= smoothstep(0.0, 0.18, cyc) * (1.0 - smoothstep(0.75, 1.0, cyc));
+        }
+        vAlpha = uAlpha * fadeOut * baseA * (0.65 + 0.35 * tw) * (1.0 + uHover * 0.28 + burstBoost * 0.55);
+        vSparkle = sparkle * tw + burstBoost * 0.35;
+
+        vec4 mvPos = uView * vec4(worldPos, 1.0);
+        gl_Position = uProj * mvPos;
+        float dist = max(1.8, -mvPos.z);
+        gl_PointSize = clamp(size * (1.0 + burstBoost * 0.45) * (14.2 / dist) * uDpr, 0.9 * uDpr, 28.0 * uDpr);
+      }
+    `, `#version 300 es
+      precision highp float;
+      in vec3 vColor;
+      in float vAlpha;
+      in float vSparkle;
+      out vec4 fragColor;
+      void main() {
+        if (vAlpha <= 0.002) discard;
+        vec2 p = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(p, p);
+        if (r2 > 1.0) discard;
+        float s = exp(-r2 * 4.8) * 0.82 + exp(-r2 * 14.0) * 0.45;
+        if (vSparkle > 0.08) {
+          float ax = abs(p.x), ay = abs(p.y);
+          s += (exp(-ay * 15.0) * exp(-ax * 2.6) + exp(-ax * 15.0) * exp(-ay * 2.6)) * vSparkle * 1.15;
+        }
+        float a = clamp(s * vAlpha, 0.0, 1.0);
+        fragColor = vec4(vColor * a, a);
+      }
+    `);
+
     // 9.10 后期处理管线（高亮提取 + 三级 Bloom + 横向 Anamorphic + 护粉色温 ACES 映射）
     const fullscreenVS = `#version 300 es
       precision highp float;
@@ -2173,6 +2574,7 @@
     const U_TRAIL = getUniforms(meteorTrailProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uTreeSpin', 'uMeteorProg', 'uMeteorFade', 'uIgniteProg', 'uIgniteAlpha']);
     const U_FLARE = getUniforms(flareProg, ['uProj', 'uView', 'uWorldPos', 'uScale', 'uColor', 'uIntensity', 'uStyle']);
     const U_SNOW = getUniforms(snowProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uSnowAlpha']);
+    const U_IDLE = getUniforms(idleOrbProg, ['uProj', 'uView', 'uIdleTime', 'uLaunchAge', 'uHover', 'uDpr', 'uAlpha']);
     const U_BRIGHT = getUniforms(brightProg, ['uScene', 'uThreshold']);
     const U_BLUR = getUniforms(blurProg, ['uTex', 'uDir']);
     const U_COMP = getUniforms(compositeProg, ['uScene', 'uBloom1', 'uBloom2', 'uBloom3', 'uAnamorphic', 'uBloomStrength', 'uAnamorphicStrength']);
@@ -2255,19 +2657,81 @@
     resize();
 
     // =========================================================================
-    // 11. 相机交互与时间轴控制
+    // 11. 启动状态机、相机交互与时间轴控制
     // =========================================================================
     let userYaw = 0.0, targetUserYaw = 0.0;
     let userPitch = 0.0, targetUserPitch = 0.0;
     let camDistScale = 1.0, targetCamDistScale = 1.0;
 
+    const launchDebugParam = urlParams.has('launch') ? parseFloat(urlParams.get('launch')) : null;
+    const isFixedFrame = fixedTimeParam !== null && !Number.isNaN(fixedTimeParam);
+    const isLaunchDebug = launchDebugParam !== null && !Number.isNaN(launchDebugParam);
+
+    let started = !forceIdleParam && (isFixedFrame || autoStartParam || isLaunchDebug);
+    let animTime = isFixedFrame ? fixedTimeParam : 0.0;
+    let launchAge = isLaunchDebug ? launchDebugParam : (isFixedFrame ? 99.0 : (autoStartParam ? 0.0 : -1.0));
+    let paused = isFixedFrame || isLaunchDebug;
+    let autoLoop = false;
+    let idleTime = 0.0;
+    let envTime = isFixedFrame ? fixedTimeParam : 0.0;
+    let hoverAmt = 0.0, targetHover = 0.0;
+    let hideOverlayTimer = null;
+    const LOOP_DURATION = 21.0;
+
+    if (started) {
+      launchOverlayEl.classList.add('hidden');
+      launchOverlayEl.style.display = 'none';
+    }
+
+    function startExperience() {
+      if (started) return;
+      started = true;
+      paused = false;
+      btnPause.textContent = '暂停';
+      animTime = 0.0;
+      launchAge = 0.0;
+      targetHover = 0.0;
+      launchOverlayEl.classList.add('launching');
+      clearTimeout(hideOverlayTimer);
+      hideOverlayTimer = setTimeout(() => {
+        launchOverlayEl.classList.add('hidden');
+        launchOverlayEl.style.display = 'none';
+      }, 720);
+    }
+
+    function returnToCover() {
+      clearTimeout(hideOverlayTimer);
+      started = false;
+      paused = false;
+      btnPause.textContent = '暂停';
+      animTime = 0.0;
+      launchAge = -1.0;
+      targetUserYaw = 0.0;
+      targetUserPitch = 0.0;
+      targetCamDistScale = 1.0;
+      hudEl.classList.remove('visible');
+      launchOverlayEl.style.display = '';
+      // 触发重排保证渐显动画丝滑
+      void launchOverlayEl.offsetWidth;
+      launchOverlayEl.classList.remove('launching', 'hidden');
+    }
+
+    launchOverlayEl.addEventListener('pointerenter', () => { targetHover = 1.0; });
+    launchOverlayEl.addEventListener('pointerleave', () => { targetHover = 0.0; });
+    launchOverlayEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startExperience();
+    });
+
     let isDragging = false, lastX = 0, lastY = 0;
     canvas.addEventListener('pointerdown', (e) => {
+      if (!started) { startExperience(); return; }
       isDragging = true; lastX = e.clientX; lastY = e.clientY;
       canvas.classList.add('dragging');
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener('pointermove', (e) => {
+      if (!started) return;
       revealHud();
       if (!isDragging) return;
       targetUserYaw -= (e.clientX - lastX) * 0.0055;
@@ -2279,29 +2743,32 @@
       canvas.classList.remove('dragging');
     });
     canvas.addEventListener('wheel', (e) => {
+      if (!started) return;
       e.preventDefault();
       targetCamDistScale = clamp(targetCamDistScale * (1 + e.deltaY * 0.0008), 0.62, 1.65);
     }, { passive: false });
     canvas.addEventListener('dblclick', () => {
+      if (!started) return;
       targetUserYaw = 0.0; targetUserPitch = 0.0; targetCamDistScale = 1.0;
     });
 
     let hudTimer = null;
     function revealHud() {
-      if (hideHudAlways) return;
+      if (hideHudAlways || !started) return;
       hudEl.classList.add('visible');
       clearTimeout(hudTimer);
       hudTimer = setTimeout(() => hudEl.classList.remove('visible'), 2600);
     }
 
-    let animTime = fixedTimeParam !== null && !Number.isNaN(fixedTimeParam) ? fixedTimeParam : 0.0;
-    let paused = fixedTimeParam !== null && !Number.isNaN(fixedTimeParam);
-    let autoLoop = false;
-    const LOOP_DURATION = 21.0;
-
     function resetAnimation() {
-      animTime = 0.0; paused = false; btnPause.textContent = '暂停';
+      started = true;
+      launchOverlayEl.classList.add('hidden');
+      launchAge = 0.0;
+      animTime = 0.0;
+      paused = false;
+      btnPause.textContent = '暂停';
     }
+    btnCover.addEventListener('click', returnToCover);
     btnReplay.addEventListener('click', resetAnimation);
     btnPause.addEventListener('click', () => {
       paused = !paused; btnPause.textContent = paused ? '继续' : '暂停';
@@ -2310,10 +2777,17 @@
       autoLoop = !autoLoop; btnLoop.textContent = autoLoop ? '循环: 开' : '循环: 关';
     });
     scrubEl.addEventListener('input', () => {
+      if (!started) startExperience();
+      launchAge = 99.0;
       animTime = parseFloat(scrubEl.value);
       timeLabelEl.textContent = animTime.toFixed(1) + 's';
     });
     window.addEventListener('keydown', (e) => {
+      if (!started && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        startExperience();
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault(); paused = !paused; btnPause.textContent = paused ? '继续' : '暂停'; revealHud();
       } else if (e.key === 'r' || e.key === 'R') {
@@ -2366,12 +2840,25 @@
       lastNow = now;
 
       if (!paused) {
-        animTime += dt;
-        if (autoLoop && animTime >= LOOP_DURATION) animTime = animTime % LOOP_DURATION;
+        idleTime += dt;
+        envTime += dt;
+        if (started) {
+          launchAge += dt;
+          // 点击后 0.30s 完成蓄力爆散与召唤光束起飞，顺滑点燃右上高空流星！
+          if (launchAge >= 0.30) {
+            animTime += dt;
+            if (autoLoop && animTime >= LOOP_DURATION) {
+              launchAge = 0.0;
+              animTime = 0.0;
+            }
+          }
+        }
       }
 
+      hoverAmt += (targetHover - hoverAmt) * Math.min(1, dt * 6.0 + 0.10);
+
       const t = animTime;
-      if (!paused || fixedTimeParam === null) {
+      if (!paused || !isFixedFrame) {
         scrubEl.value = Math.min(20, t).toFixed(2);
         timeLabelEl.textContent = t.toFixed(1) + 's';
       }
@@ -2472,7 +2959,7 @@
       gl.clearColor(0.0, 0.0, 0.0, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      // 1A. 极夜深空繁星 & 漫天冬雪
+      // 1A. 极夜深空繁星 & 漫天冬雪（使用连续环境时钟 envTime，待机->启动零跳变！）
       gl.disable(gl.DEPTH_TEST);
       gl.depthMask(false);
       gl.enable(gl.BLEND);
@@ -2481,7 +2968,7 @@
       gl.bindVertexArray(snowParticles.vao);
       gl.uniformMatrix4fv(U_SNOW.uProj, false, projMat);
       gl.uniformMatrix4fv(U_SNOW.uView, false, viewMat);
-      gl.uniform1f(U_SNOW.uTime, t);
+      gl.uniform1f(U_SNOW.uTime, envTime);
       gl.uniform1f(U_SNOW.uDpr, curDpr);
       gl.uniform1f(U_SNOW.uSnowAlpha, snowAlpha);
       gl.drawArrays(gl.POINTS, 0, snowParticles.count);
@@ -2527,16 +3014,16 @@
         gl.drawArrays(gl.POINTS, 0, sigilGeo.count);
       }
 
-      // 主粒子系统
+      // 主粒子系统（待机时湖面使用 envTime 柔缓微光呼吸，启动后无缝衔接到主时间轴）
       gl.useProgram(mainParticleProg);
       gl.bindVertexArray(mainParticles.vao);
       gl.uniformMatrix4fv(U_MAIN.uProj, false, projMat);
       gl.uniformMatrix4fv(U_MAIN.uView, false, viewMat);
-      gl.uniform1f(U_MAIN.uTime, t);
+      gl.uniform1f(U_MAIN.uTime, envTime);
       gl.uniform1f(U_MAIN.uDpr, curDpr);
       gl.uniform1f(U_MAIN.uTreeSpin, treeSpin);
       gl.uniform1f(U_MAIN.uSigilSpin, sigilSpin);
-      gl.uniform1f(U_MAIN.uImpactAge, impactAge);
+      gl.uniform1f(U_MAIN.uImpactAge, started ? impactAge : -10.0);
       gl.uniform1f(U_MAIN.uSplashAlpha, splashAlpha);
       gl.uniform1f(U_MAIN.uRiseAlpha, riseAlpha);
       gl.uniform1f(U_MAIN.uRiseProgress, riseProgress);
@@ -2544,6 +3031,23 @@
       gl.uniform1f(U_MAIN.uBaseBurst, baseBurst);
       gl.uniform1f(U_MAIN.uLakeAlpha, 1.0);
       gl.drawArrays(gl.POINTS, 0, mainParticles.count);
+
+      // 3D 悬浮星尘星盘（待机呼吸 + 点击后 0.0~1.15s 璀璨星花爆散并召唤流星！）
+      const idleOrbAlpha = !started ? 1.0 : (1.0 - smoothstep(0.85, 1.15, launchAge));
+      if (idleOrbAlpha > 0.002 && launchAge < 1.25) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.useProgram(idleOrbProg);
+        gl.bindVertexArray(idleOrbGeo.vao);
+        gl.uniformMatrix4fv(U_IDLE.uProj, false, projMat);
+        gl.uniformMatrix4fv(U_IDLE.uView, false, viewMat);
+        gl.uniform1f(U_IDLE.uIdleTime, idleTime);
+        gl.uniform1f(U_IDLE.uLaunchAge, launchAge);
+        gl.uniform1f(U_IDLE.uHover, hoverAmt);
+        gl.uniform1f(U_IDLE.uDpr, curDpr);
+        gl.uniform1f(U_IDLE.uAlpha, idleOrbAlpha);
+        gl.drawArrays(gl.POINTS, 0, idleOrbGeo.count);
+        gl.enable(gl.DEPTH_TEST);
+      }
 
       // 极夜流星彗尾 + 暗树上升牵引光丝
       if (meteorFade > 0.002 || igniteTrailAlpha > 0.002) {
@@ -2601,8 +3105,19 @@
       }
 
       // 1E. 关键电影光效精灵
+      // (0) 待机星核呼吸柔光 + 点击瞬间的粉紫唤醒爆闪耀斑！
+      if (!started) {
+        const idleBreath = 0.34 + 0.10 * Math.sin(idleTime * 2.4) + hoverAmt * 0.22;
+        drawFlare(0.0, -0.85, 0.0, 4.2 + hoverAmt * 0.8, 1.55 + hoverAmt * 0.25, [1.45, 0.72, 1.38], idleBreath, 0);
+      } else if (launchAge >= 0.0 && launchAge < 0.85) {
+        const launchFlash = Math.exp(-Math.pow((launchAge - 0.14) * 5.8, 2.0)) * 1.85;
+        const flareW = mix(4.2, 9.5, smoothstep(0.0, 0.38, launchAge));
+        const flareH = mix(1.55, 2.6, smoothstep(0.0, 0.38, launchAge));
+        drawFlare(0.0, -0.85, 0.0, flareW, flareH, [1.58, 0.76, 1.48], launchFlash, 0);
+      }
+
       // (a) 极夜流星耀眼粉白彗核 + 湖面预映微光 (0.08s ~ 1.65s)
-      if (t >= 0.06 && t <= 1.70) {
+      if (started && t >= 0.06 && t <= 1.70) {
         const mPos = evalMeteorPos(meteorHeadU);
         const headFade = smoothstep(0.06, 0.22, t) * (1.0 - smoothstep(1.60, 1.70, t));
         drawFlare(mPos[0], mPos[1], mPos[2], 4.2, 1.75, [1.55, 0.72, 1.38], headFade * 1.45, 0);
