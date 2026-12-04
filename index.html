@@ -114,44 +114,20 @@
     }
     .sigil-trigger {
       position: relative;
-      width: 136px;
-      height: 136px;
+      width: 148px;
+      height: 148px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 198, 232, 0.08) 0%, rgba(210, 110, 185, 0.02) 56%, transparent 74%);
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
-    }
-    #launchOverlay:hover .sigil-trigger {
-      transform: scale(1.07);
-      filter: drop-shadow(0 0 22px rgba(255, 162, 218, 0.55));
-    }
-    #launchOverlay.launching .sigil-trigger {
-      animation: triggerBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .sigil-svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
-    .ring-outer {
-      transform-origin: 66px 66px;
-      animation: spinSlow 26s linear infinite;
-    }
-    .ring-inner {
-      transform-origin: 66px 66px;
-      animation: spinReverse 18s linear infinite;
-    }
-    .star-core {
-      transform-origin: 66px 66px;
-      animation: starPulse 3.2s ease-in-out infinite;
+      pointer-events: none;
     }
     .launch-ripple {
       position: absolute;
-      inset: 6px;
+      inset: 12px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 192, 230, 0.72);
+      border: 1px solid rgba(255, 202, 236, 0.78);
+      box-shadow: 0 0 18px rgba(255, 160, 218, 0.55);
       opacity: 0;
       pointer-events: none;
     }
@@ -159,14 +135,14 @@
       animation: rippleOut 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     #launchOverlay.launching .launch-ripple.r2 {
-      animation: rippleOut 1.05s 0.10s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: rippleOut 1.08s 0.10s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .launch-text-group {
       position: absolute;
       top: 100%;
       left: 50%;
       transform: translateX(-50%);
-      margin-top: 44px;
+      margin-top: 34px;
       white-space: nowrap;
       text-align: center;
       pointer-events: none;
@@ -194,30 +170,13 @@
       color: rgba(235, 194, 222, 0.58);
       text-transform: uppercase;
     }
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spinReverse {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
-    }
-    @keyframes starPulse {
-      0%, 100% { transform: scale(0.95); opacity: 0.84; }
-      50% { transform: scale(1.09); opacity: 1; }
-    }
     @keyframes textBreathe {
       0%, 100% { opacity: 0.78; }
       50% { opacity: 1; }
     }
-    @keyframes triggerBurst {
-      0% { transform: scale(1); opacity: 1; }
-      24% { transform: scale(0.84); opacity: 1; filter: drop-shadow(0 0 36px rgba(255, 190, 235, 0.95)); }
-      100% { transform: scale(2.15); opacity: 0; }
-    }
     @keyframes rippleOut {
-      0% { transform: scale(0.85); opacity: 0.88; }
-      100% { transform: scale(3.6); opacity: 0; }
+      0% { transform: scale(0.75); opacity: 0.85; }
+      100% { transform: scale(3.5); opacity: 0; }
     }
 
     #fallback {
@@ -237,37 +196,12 @@
 <body>
   <canvas id="stage"></canvas>
 
-  <!-- 3D 星核同心点击启动封面（点击屏幕任意处或按回车/空格即刻唤醒流星！） -->
+  <!-- 纯 3D 粒子星核点击启动封面（移除生硬矢量贴图，完全由 WebGL2 实时星盘呼吸呈现） -->
   <div id="launchOverlay" role="button" tabindex="0" aria-label="点击开启星海圣诞粒子动画">
     <div class="launch-center">
       <div class="sigil-trigger">
         <div class="launch-ripple r1"></div>
         <div class="launch-ripple r2"></div>
-        <svg class="sigil-svg" viewBox="0 0 132 132" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="ringGrad" x1="0" y1="0" x2="132" y2="132" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fff4fb" stop-opacity="0.92" />
-              <stop offset="50%" stop-color="#f796cf" stop-opacity="0.72" />
-              <stop offset="100%" stop-color="#c6d8ff" stop-opacity="0.86" />
-            </linearGradient>
-          </defs>
-          <g class="ring-outer">
-            <circle cx="66" cy="66" r="61" stroke="url(#ringGrad)" stroke-width="0.85" stroke-dasharray="3 6" opacity="0.72" />
-            <circle cx="66" cy="5" r="1.9" fill="#ffeaf7" />
-            <circle cx="66" cy="127" r="1.9" fill="#ffeaf7" />
-            <circle cx="5" cy="66" r="1.5" fill="#f7a8d8" />
-            <circle cx="127" cy="66" r="1.5" fill="#f7a8d8" />
-          </g>
-          <g class="ring-inner">
-            <circle cx="66" cy="66" r="47" stroke="url(#ringGrad)" stroke-width="0.95" opacity="0.62" />
-            <polygon points="66,24 102.4,87 29.6,87" stroke="#ffd4ee" stroke-width="0.65" opacity="0.34" />
-            <polygon points="66,108 102.4,45 29.6,45" stroke="#ffd4ee" stroke-width="0.65" opacity="0.34" />
-          </g>
-          <g class="star-core">
-            <path d="M66 44 L69.5 62.5 L88 66 L69.5 69.5 L66 88 L62.5 69.5 L44 66 L62.5 62.5 Z" fill="url(#ringGrad)" opacity="0.94" />
-            <path d="M66 54 L67.8 64.2 L78 66 L67.8 67.8 L66 78 L64.2 67.8 L54 66 L64.2 64.2 Z" fill="#ffffff" />
-          </g>
-        </svg>
       </div>
       <div class="launch-text-group">
         <div class="launch-title">轻触唤醒星海</div>
