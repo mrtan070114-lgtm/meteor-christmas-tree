@@ -293,6 +293,10 @@
       background: radial-gradient(circle at 50% 50%, rgba(30, 10, 32, 0.0) 0%, rgba(4, 1, 8, 0.28) 100%);
       transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.72s ease;
     }
+    #launchOverlay.launching {
+      opacity: 0;
+      pointer-events: none;
+    }
     #launchOverlay.hidden {
       opacity: 0;
       visibility: hidden;
@@ -314,21 +318,6 @@
       border-radius: 50%;
       pointer-events: none;
     }
-    .launch-ripple {
-      position: absolute;
-      inset: 12px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 202, 236, 0.78);
-      box-shadow: 0 0 18px rgba(255, 160, 218, 0.55);
-      opacity: 0;
-      pointer-events: none;
-    }
-    #launchOverlay.launching .launch-ripple.r1 {
-      animation: rippleOut 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    #launchOverlay.launching .launch-ripple.r2 {
-      animation: rippleOut 1.08s 0.10s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
     .launch-text-group {
       position: absolute;
       top: 100%;
@@ -342,11 +331,14 @@
       text-align: center;
       pointer-events: none;
       -webkit-font-smoothing: antialiased;
-      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.42s ease;
     }
     #launchOverlay.launching .launch-text-group {
       opacity: 0;
-      transform: translate(-50%, 10px);
+      transform: translate(-50%, 16px) scale(0.96);
+      filter: blur(5px);
     }
     .launch-ornament {
       display: flex;
@@ -410,10 +402,6 @@
       0%, 100% { background-position: 0% 50%; opacity: 0.84; }
       50% { background-position: 100% 50%; opacity: 1; }
     }
-    @keyframes rippleOut {
-      0% { transform: scale(0.75); opacity: 0.85; }
-      100% { transform: scale(3.5); opacity: 0; }
-    }
 
     #fallback {
       position: fixed;
@@ -432,13 +420,10 @@
 <body>
   <canvas id="stage"></canvas>
 
-  <!-- 纯 3D 粒子星核点击启动封面（纯英文高定衬线排版） -->
+  <!-- 纯 3D 粒子星核点击启动封面（移除 2D 平面波纹，全由 3D WebGL HDR 冲击星环与光带驱动） -->
   <div id="launchOverlay" role="button" tabindex="0" aria-label="Touch to awaken the starlight Christmas tree">
     <div class="launch-center">
-      <div class="sigil-trigger">
-        <div class="launch-ripple r1"></div>
-        <div class="launch-ripple r2"></div>
-      </div>
+      <div class="sigil-trigger"></div>
       <div class="launch-text-group">
         <div class="launch-ornament" aria-hidden="true"><i></i><em></em><i></i></div>
         <div class="launch-title">Touch to Awaken</div>
@@ -1528,12 +1513,13 @@
       return { vao, count: COUNT };
     }
 
-    // 8.5 点击启动待机 3D 悬浮星尘星盘 & 点击爆发召唤流星粒子（4,600 颗）
+    // 8.5 点击启动待机 3D 悬浮星尘星盘 + 3D 体积冲击星环 + 螺旋召唤长虹粒子（7,600 颗）
     function buildIdleOrbParticles() {
       const rng = createRNG(20261204);
-      const COUNT = Math.round(4600 * qualityScale);
-      const pos = new Float32Array(COUNT * 4);   // (x, y, z, ringId: 0..2=三层倾角星环, 3=向心吸纳星尘, 4=中心星核)
-      const burst = new Float32Array(COUNT * 4); // (bx, by, bz, isSummoner: 0=全屏星花炸散, 1=冲向右上天际召唤流星！)
+      const COUNT = Math.round(7600 * qualityScale);
+      // kind: 0..2=三层倾角星环, 3=向心吸纳星尘, 4=中心星核, 5=点击瞬间3D体积冲击波光环, 6=点击螺旋星光召唤长虹
+      const pos = new Float32Array(COUNT * 4);   // (x, y, z, kind)
+      const burst = new Float32Array(COUNT * 4); // (bx, by, bz, auxParam)
       const info = new Float32Array(COUNT * 4);  // (seed, size, sparkle, phase)
 
       const tilts = [
@@ -1542,19 +1528,24 @@
         [0.18, -0.68, 2.32]
       ];
 
+      const nRings = Math.floor(COUNT * 0.41);
+      const nWind = Math.floor(COUNT * 0.21);
+      const nCore = Math.floor(COUNT * 0.11);
+      const nShock = Math.floor(COUNT * 0.13);
+
       for (let i = 0; i < COUNT; i++) {
-        let x, y, z, kind;
+        let x, y, z, kind, bx, by, bz, aux = 0.0;
         const seed = rng();
-        if (i < COUNT * 0.54) {
+
+        if (i < nRings) {
           // 3 层交错倾斜的悬浮星尘陀螺星轨环
           const rIdx = i % 3;
           const [tx, tz, rad] = tilts[rIdx];
           const a = rng() * Math.PI * 2;
-          const r = rad + (rng() + rng() - 1.0) * 0.14;
+          const r = rad + (rng() + rng() - 1.0) * 0.13;
           const px = Math.cos(a) * r;
-          const py = (rng() - 0.5) * 0.08;
+          const py = (rng() - 0.5) * 0.07;
           const pz = Math.sin(a) * r;
-          // 旋转倾角
           const cx = Math.cos(tx), sx = Math.sin(tx);
           const cz = Math.cos(tz), sz = Math.sin(tz);
           const y1 = py * cx - pz * sx, z1 = py * sx + pz * cx;
@@ -1562,52 +1553,86 @@
           y = px * sz + y1 * cz;
           z = z1;
           kind = rIdx;
-        } else if (i < COUNT * 0.84) {
+          const spd = mix(3.6, 11.8, Math.pow(rng(), 0.72));
+          const len = Math.hypot(x, y, z) || 1;
+          bx = (x / len) * spd + (rng() - 0.5) * 2.4;
+          by = (y / len) * spd + (rng() - 0.5) * 2.4;
+          bz = (z / len) * spd + (rng() - 0.5) * 2.4;
+          aux = rng();
+        } else if (i < nRings + nWind) {
           // 周围缓慢向心螺旋汇聚的星风微粒
           const a = rng() * Math.PI * 2;
           const u = rng() * 2 - 1;
           const sr = Math.sqrt(Math.max(0, 1 - u * u));
-          const rad = mix(1.4, 5.2, Math.pow(rng(), 0.8));
+          const rad = mix(1.4, 5.4, Math.pow(rng(), 0.8));
           x = sr * Math.cos(a) * rad;
           y = u * rad * 0.68;
           z = sr * Math.sin(a) * rad;
           kind = 3.0;
-        } else {
+          const spd = mix(4.2, 13.5, Math.pow(rng(), 0.7));
+          bx = sr * Math.cos(a) * spd;
+          by = u * spd * 0.82;
+          bz = sr * Math.sin(a) * spd;
+          aux = rng();
+        } else if (i < nRings + nWind + nCore) {
           // 中央璀璨星芒花核
           const a = rng() * Math.PI * 2;
           const u = rng() * 2 - 1;
           const sr = Math.sqrt(Math.max(0, 1 - u * u));
-          const rad = Math.pow(rng(), 1.4) * 0.72;
+          const rad = Math.pow(rng(), 1.4) * 0.70;
           x = sr * Math.cos(a) * rad;
           y = u * rad;
           z = sr * Math.sin(a) * rad;
           kind = 4.0;
-        }
-
-        const isSummoner = rng() < 0.42 ? 1.0 : 0.0;
-        let bx, by, bz;
-        if (isSummoner > 0.5) {
-          // 冲向右上极夜天际流星起点 (10.6, 6.4, -4.6) 的星光召唤束
-          bx = 10.6 + (rng() - 0.5) * 2.2;
-          by = 6.4 + (rng() - 0.5) * 1.8;
-          bz = -4.6 + (rng() - 0.5) * 2.2;
-        } else {
-          // 球形绚丽向外炸散的星花冲击波
-          const a = rng() * Math.PI * 2;
-          const u = rng() * 2 - 1;
-          const sr = Math.sqrt(Math.max(0, 1 - u * u));
-          const spd = mix(3.2, 11.5, Math.pow(rng(), 0.72));
+          const spd = mix(2.2, 8.8, Math.pow(rng(), 0.75));
           bx = sr * Math.cos(a) * spd;
-          by = u * spd * 0.82;
+          by = u * spd;
           bz = sr * Math.sin(a) * spd;
+          aux = rng();
+        } else if (i < nRings + nWind + nCore + nShock) {
+          // 点击爆发 3D 体积双重冲击星环（取代平面 2D CSS 圆环！）
+          const isOuterRing = (i % 3) !== 0;
+          const a = rng() * Math.PI * 2;
+          const tiltX = isOuterRing ? 0.34 : -0.46;
+          const tiltZ = isOuterRing ? -0.18 : 0.28;
+          const px = Math.cos(a), py = (rng() - 0.5) * 0.08, pz = Math.sin(a);
+          const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+          const cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
+          const y1 = py * cx - pz * sx, z1 = py * sx + pz * cx;
+          x = px * cz - y1 * sz;
+          y = px * sz + y1 * cz;
+          z = z1;
+          kind = 5.0;
+          // bx=最大扩散半径, by=径向扩散厚薄扰动, bz=层编号(0内/1外), aux=延迟
+          bx = isOuterRing ? mix(7.6, 9.2, rng()) : mix(4.8, 6.2, rng());
+          by = (rng() - 0.5) * 0.16;
+          bz = isOuterRing ? 1.0 : 0.0;
+          aux = isOuterRing ? 0.0 : 0.055;
+        } else {
+          // 点击后从超新星中心直冲右上极夜天际流星出生点 (10.6, 6.4, -4.6) 的螺旋星光召唤长虹！
+          const spiralAng = rng() * Math.PI * 2;
+          const spiralRad = Math.pow(rng(), 0.72) * 0.44;
+          x = Math.cos(spiralAng) * spiralRad;
+          y = Math.sin(spiralAng) * spiralRad;
+          z = (rng() - 0.5) * 0.32;
+          kind = 6.0;
+          // bx=沿长虹拖尾比例(0=领航彗头, 1=尾迹), by=螺旋半径, bz=初始螺旋角, aux=随机亮闪权重
+          const uLag = Math.pow(rng(), 1.35);
+          bx = uLag;
+          by = mix(0.06, 0.46, Math.pow(uLag, 0.55)) * mix(0.55, 1.35, rng());
+          bz = spiralAng;
+          aux = rng();
         }
 
         const p4 = i * 4;
         pos[p4] = x; pos[p4 + 1] = y; pos[p4 + 2] = z; pos[p4 + 3] = kind;
-        burst[p4] = bx; burst[p4 + 1] = by; burst[p4 + 2] = bz; burst[p4 + 3] = isSummoner;
+        burst[p4] = bx; burst[p4 + 1] = by; burst[p4 + 2] = bz; burst[p4 + 3] = aux;
         info[p4] = seed;
-        info[p4 + 1] = kind >= 3.5 ? mix(1.8, 3.8, rng()) : mix(1.1, 2.8, Math.pow(rng(), 1.4));
-        info[p4 + 2] = rng() < 0.16 ? mix(0.65, 1.0, rng()) : 0.0;
+        info[p4 + 1] = kind >= 5.5
+          ? mix(1.4, 3.6, Math.pow(1.0 - bx, 1.3))
+          : (kind >= 4.5 ? mix(1.3, 3.0, Math.pow(rng(), 1.2))
+          : (kind >= 3.5 ? mix(1.8, 3.8, rng()) : mix(1.1, 2.8, Math.pow(rng(), 1.4))));
+        info[p4 + 2] = (kind >= 4.5 ? rng() < 0.24 : rng() < 0.16) ? mix(0.65, 1.0, rng()) : 0.0;
         info[p4 + 3] = rng() * Math.PI * 2;
       }
 
@@ -2671,17 +2696,17 @@
       }
     `);
 
-    // 9.95 点击启动待机 3D 悬浮星尘星盘 & 点击爆散唤醒着色器
+    // 9.95 点击启动待机 3D 悬浮星尘星盘 -> 星核加速坍缩 -> 超新星 3D 冲击环 -> 螺旋星光召唤长虹着色器
     const idleOrbProg = createProgram(`#version 300 es
       precision highp float;
-      layout(location = 0) in vec4 aPos;   // (x, y, z, kind)
-      layout(location = 1) in vec4 aBurst; // (bx, by, bz, isSummoner)
+      layout(location = 0) in vec4 aPos;   // (x, y, z, kind: 0..2=星环, 3=星风, 4=星核, 5=3D冲击环, 6=召唤星带)
+      layout(location = 1) in vec4 aBurst; // (bx, by, bz, aux)
       layout(location = 2) in vec4 aInfo;  // (seed, size, sparkle, phase)
 
       uniform mat4 uProj;
       uniform mat4 uView;
       uniform float uIdleTime;
-      uniform float uLaunchAge; // <0: 待机悬浮呼吸; >=0: 点击触发蓄力收缩->爆散召唤流星!
+      uniform float uLaunchAge; // <0: 待机呼吸; 0~0.32s: 加速坍缩; 0.32s~: 超新星+冲击环+螺旋星带召唤流星!
       uniform float uHover;
       uniform float uDpr;
       uniform float uAlpha;
@@ -2695,6 +2720,21 @@
         return mat2(c, -s, s, c);
       }
 
+      vec3 evalSummonCurve(float u) {
+        vec3 p0 = vec3(0.0, -0.85, 0.0);
+        vec3 p1 = vec3(-1.6, 4.6, -0.8);
+        vec3 p2 = vec3(10.6, 6.4, -4.6);
+        float inv = 1.0 - u;
+        return inv * inv * p0 + 2.0 * inv * u * p1 + u * u * p2;
+      }
+
+      vec3 evalSummonTan(float u) {
+        vec3 p0 = vec3(0.0, -0.85, 0.0);
+        vec3 p1 = vec3(-1.6, 4.6, -0.8);
+        vec3 p2 = vec3(10.6, 6.4, -4.6);
+        return normalize(2.0 * (1.0 - u) * (p1 - p0) + 2.0 * u * (p2 - p1));
+      }
+
       void main() {
         if (uAlpha <= 0.002) {
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -2702,31 +2742,120 @@
           return;
         }
         float kind = aPos.w;
-        float isSummoner = aBurst.w;
         float seed = aInfo.x, size = aInfo.y, sparkle = aInfo.z, phase = aInfo.w;
-
         vec3 center = vec3(0.0, -0.85, 0.0);
+        float tw = 0.56 + 0.44 * sin(uIdleTime * (3.0 + seed * 5.4) + phase);
+
+        // ------------------------------------------------------------------
+        // KIND 5: 点击爆发 3D 体积双重冲击星环（0.31s ~ 1.25s）
+        // ------------------------------------------------------------------
+        if (kind > 4.5 && kind < 5.5) {
+          float ringDelay = aBurst.w;
+          float age = uLaunchAge - 0.31 - ringDelay;
+          if (uLaunchAge < 0.0 || age <= 0.0 || age > 1.05) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            gl_PointSize = 0.0;
+            return;
+          }
+          float u = clamp(age / 0.92, 0.0, 1.0);
+          float expand = 1.0 - pow(1.0 - u, 3.2);
+          float rad = mix(0.18, aBurst.x, expand) + aBurst.y * (0.25 + expand);
+          vec3 dir3 = aPos.xyz;
+          dir3.xz = rot2(age * (aBurst.z > 0.5 ? 0.55 : -0.78)) * dir3.xz;
+          vec3 worldPos = center + dir3 * rad;
+          worldPos.y += sin(phase + u * 6.0) * 0.16 * u;
+
+          float ringFade = smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.45, 1.0, u));
+          vec3 cHot = vec3(2.55, 2.20, 2.65);
+          vec3 cPink = vec3(1.88, 0.84, 1.56);
+          vec3 cIce = vec3(1.62, 1.88, 2.45);
+          vColor = mix(cHot, mix(cPink, cIce, aBurst.z * 0.55 + seed * 0.35), smoothstep(0.0, 0.55, u));
+          vAlpha = uAlpha * ringFade * (0.64 + 0.36 * tw);
+          vSparkle = sparkle * (0.72 + 0.28 * tw) + (1.0 - smoothstep(0.0, 0.25, u)) * 0.45;
+
+          vec4 mvPos = uView * vec4(worldPos, 1.0);
+          gl_Position = uProj * mvPos;
+          float dist = max(1.8, -mvPos.z);
+          gl_PointSize = clamp(size * mix(1.42, 0.85, u) * (16.5 / dist) * uDpr, 1.0 * uDpr, 24.0 * uDpr);
+          return;
+        }
+
+        // ------------------------------------------------------------------
+        // KIND 6: 螺旋星光召唤长虹（0.33s 起飞 -> 0.90s 精准点燃右上天际流星！）
+        // ------------------------------------------------------------------
+        if (kind >= 5.5) {
+          float sAge = uLaunchAge - 0.32;
+          if (uLaunchAge < 0.0 || sAge <= 0.0 || sAge > 1.08) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            gl_PointSize = 0.0;
+            return;
+          }
+          // 领航头在 sAge = 0.58s (即 launchAge = 0.90s) 精准抵达 (10.6, 6.4, -4.6)！
+          float headProg = sAge / 0.58;
+          float uLag = aBurst.x * 0.52;
+          float uCurve = headProg - uLag;
+          if (uCurve < 0.0 || uCurve > 1.04) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            gl_PointSize = 0.0;
+            return;
+          }
+          float uc = clamp(uCurve, 0.0, 1.0);
+          vec3 spine = evalSummonCurve(uc);
+          vec3 tang = evalSummonTan(uc);
+          vec3 refUp = abs(tang.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+          vec3 rightV = normalize(cross(tang, refUp));
+          vec3 upV = cross(rightV, tang);
+
+          float ribbonTaper = (1.0 - smoothstep(0.68, 1.0, uc)) * (0.28 + 0.72 * smoothstep(0.0, 0.22, uc));
+          float spiralR = aBurst.y * (0.35 + 0.65 * ribbonTaper);
+          float spiralAng = aBurst.z + uc * 14.0 - sAge * 9.0;
+          vec3 worldPos = spine + (rightV * cos(spiralAng) + upV * sin(spiralAng)) * spiralR;
+
+          float headBright = exp(-aBurst.x * 4.5);
+          float tailFade = pow(1.0 - aBurst.x, 1.15);
+          float arriveFade = 1.0 - smoothstep(0.92, 1.04, uCurve);
+          float bornFade = smoothstep(0.0, 0.08, uCurve);
+
+          vec3 cCore = vec3(2.65, 2.38, 2.75);
+          vec3 cRibbon = vec3(1.78, 0.78, 1.48);
+          vColor = mix(cRibbon, cCore, clamp(headBright * 0.78 + tw * 0.22, 0.0, 1.0));
+          vAlpha = uAlpha * bornFade * arriveFade * tailFade * (0.58 + 0.42 * tw);
+          vSparkle = sparkle * tw + headBright * 0.55;
+
+          vec4 mvPos = uView * vec4(worldPos, 1.0);
+          gl_Position = uProj * mvPos;
+          float dist = max(1.8, -mvPos.z);
+          gl_PointSize = clamp(size * (1.0 + headBright * 0.65) * (16.2 / dist) * uDpr, 1.0 * uDpr, 28.0 * uDpr);
+          return;
+        }
+
+        // ------------------------------------------------------------------
+        // KIND 0..4: 待机三层陀螺星盘 + 星风 + 中心星核
+        //            点击后 0.00~0.32s 极速自旋引力坍缩 -> 0.32s 超新星绚丽炸散！
+        // ------------------------------------------------------------------
         vec3 p = aPos.xyz;
-        float spinMul = 1.0 + uHover * 0.45;
+        float spinMul = 1.0 + uHover * 0.48;
+        float launchSpin = 0.0;
+        if (uLaunchAge >= 0.0) {
+          float chargePhase = clamp(uLaunchAge / 0.32, 0.0, 1.0);
+          launchSpin = chargePhase * chargePhase * 3.8;
+        }
 
         if (kind < 2.5) {
-          // 3 层陀螺星环各自错速旋转
           float dir = mod(kind, 2.0) < 0.5 ? 1.0 : -1.0;
-          float ang = uIdleTime * (0.28 + kind * 0.09) * dir * spinMul;
+          float ang = (uIdleTime * (0.28 + kind * 0.09) * spinMul + launchSpin * (1.0 + kind * 0.25)) * dir;
           p.xz = rot2(ang) * p.xz;
           p.xy = rot2(ang * 0.42) * p.xy;
         } else if (kind < 3.5) {
-          // 向心吸纳星风：循环向中央汇聚
           float cycle = fract(seed + uIdleTime * 0.14 * spinMul);
           float shrink = mix(1.0, 0.14, cycle);
           p *= shrink;
-          p.xz = rot2(cycle * 2.4 + uIdleTime * 0.22) * p.xz;
+          p.xz = rot2(cycle * 2.4 + uIdleTime * 0.22 + launchSpin * 1.4) * p.xz;
           p.y += sin(uIdleTime * 1.4 + phase) * 0.12;
         } else {
-          // 中心星核柔呼吸
           float pulse = 0.92 + 0.14 * sin(uIdleTime * 2.6 + phase);
           p *= pulse * (1.0 + uHover * 0.16);
-          p.xz = rot2(uIdleTime * 0.45) * p.xz;
+          p.xz = rot2(uIdleTime * 0.45 + launchSpin * 2.2) * p.xz;
         }
 
         vec3 worldPos = center + p;
@@ -2734,46 +2863,42 @@
         float burstBoost = 0.0;
 
         if (uLaunchAge >= 0.0) {
-          // 0.0 ~ 0.15s: 蓄力向心微缩闪耀
-          float charge = smoothstep(0.0, 0.15, uLaunchAge) * (1.0 - smoothstep(0.15, 0.28, uLaunchAge));
-          worldPos = mix(worldPos, center + p * 0.48, charge * 0.65);
+          // 阶段 A (0.00 ~ 0.32s): 极具张力的引力坍缩——三层星环与外围星风全速旋卷收拢至灼白奇点！
+          float implode = smoothstep(0.0, 0.30, uLaunchAge);
+          float implodeEase = implode * implode;
+          float collapseR = mix(1.0, 0.075, implodeEase);
 
-          // 0.14 ~ 1.08s: 全屏璀璨星花炸散 + 修长星光长虹弧线直冲右上天际点燃流星！
-          float pDelay = isSummoner > 0.5 ? seed * 0.34 : seed * 0.08;
-          float flyT = clamp((uLaunchAge - 0.12 - pDelay) / 0.72, 0.0, 1.0);
-          float flyEase = 1.0 - pow(1.0 - flyT, 2.4);
-          if (isSummoner > 0.5) {
-            vec3 targetSky = aBurst.xyz;
-            // 每颗粒子随相位微错开形成优美的星光流带长虹直指流星出生点
-            vec3 midCtrl = mix(worldPos, targetSky, 0.48) + vec3(-1.8, 2.8 + (seed - 0.5) * 0.9, 0.6);
-            float inv = 1.0 - flyEase;
-            worldPos = inv * inv * worldPos + 2.0 * inv * flyEase * midCtrl + flyEase * flyEase * targetSky;
-            fadeOut = 1.0 - smoothstep(0.62, 1.0, flyT);
-          } else {
-            worldPos += aBurst.xyz * flyEase;
-            worldPos.y -= flyT * flyT * 1.35;
-            fadeOut = 1.0 - smoothstep(0.45, 0.98, flyT);
-          }
-          burstBoost = exp(-pow((uLaunchAge - 0.16) * 7.5, 2.0)) * 1.35;
+          // 阶段 B (0.32 ~ 1.30s): 超新星迸发！从灼白奇点向三维星海高速炸散并随阻尼轻盈飘落
+          float burstAge = max(0.0, uLaunchAge - 0.31);
+          float drag = (1.0 - exp(-burstAge * 2.35)) / 2.35;
+          vec3 burstPos = center + p * collapseR + aBurst.xyz * drag;
+          burstPos.xz = rot2(burstAge * (seed - 0.5) * 0.65) * (burstPos.xz - center.xz) + center.xz;
+          burstPos.y -= burstAge * burstAge * 0.72;
+
+          worldPos = burstAge <= 0.0001 ? (center + p * collapseR) : burstPos;
+          fadeOut = 1.0 - smoothstep(0.58, 1.28, uLaunchAge);
+
+          float chargeGlow = smoothstep(0.05, 0.30, uLaunchAge) * (1.0 - smoothstep(0.32, 0.56, uLaunchAge));
+          float flashGlow = exp(-pow((uLaunchAge - 0.33) * 8.0, 2.0));
+          burstBoost = chargeGlow * 0.85 + flashGlow * 1.75;
         }
 
-        float tw = 0.56 + 0.44 * sin(uIdleTime * (2.8 + seed * 5.2) + phase);
         vec3 colRing = mix(vec3(1.42, 0.72, 1.24), vec3(1.48, 1.62, 2.05), fract(seed * 4.3));
-        vec3 colCore = vec3(1.92, 1.54, 1.88);
-        vColor = mix(colRing, colCore, kind >= 3.5 ? 0.82 : 0.28) * (0.86 + 0.28 * uHover + burstBoost * 0.75);
+        vec3 colCore = vec3(1.98, 1.62, 1.96);
+        vColor = mix(colRing, colCore, clamp((kind >= 3.5 ? 0.82 : 0.28) + burstBoost * 0.35, 0.0, 1.0)) * (0.86 + 0.28 * uHover + burstBoost * 0.65);
 
-        float baseA = kind >= 3.5 ? 0.62 : (kind < 2.5 ? 0.42 : 0.28);
+        float baseA = kind >= 3.5 ? 0.62 : (kind < 2.5 ? 0.44 : 0.28);
         if (kind > 2.5 && kind < 3.5 && uLaunchAge < 0.0) {
           float cyc = fract(seed + uIdleTime * 0.14 * spinMul);
           baseA *= smoothstep(0.0, 0.18, cyc) * (1.0 - smoothstep(0.75, 1.0, cyc));
         }
-        vAlpha = uAlpha * fadeOut * baseA * (0.65 + 0.35 * tw) * (1.0 + uHover * 0.28 + burstBoost * 0.55);
-        vSparkle = sparkle * tw + burstBoost * 0.35;
+        vAlpha = uAlpha * fadeOut * baseA * (0.65 + 0.35 * tw) * (1.0 + uHover * 0.28 + burstBoost * 0.45);
+        vSparkle = sparkle * tw + burstBoost * 0.32;
 
         vec4 mvPos = uView * vec4(worldPos, 1.0);
         gl_Position = uProj * mvPos;
         float dist = max(1.8, -mvPos.z);
-        gl_PointSize = clamp(size * (1.0 + burstBoost * 0.45) * (14.2 / dist) * uDpr, 0.9 * uDpr, 28.0 * uDpr);
+        gl_PointSize = clamp(size * (1.0 + burstBoost * 0.42) * (14.4 / dist) * uDpr, 0.9 * uDpr, 28.0 * uDpr);
       }
     `, `#version 300 es
       precision highp float;
@@ -3320,12 +3445,53 @@
 
       playLaunchChime() {
         if (!this.ensureStarted() || !this.enabled || this.hidden) return;
-        const now = this.ctx.currentTime + 0.01;
-        const arp = [65, 69, 72, 76, 77, 81, 84]; // Fmaj9 水晶星盘唤醒琶音
-        arp.forEach((m, i) => {
-          this.playBellNote(this.midiToFreq(m), now + i * 0.042, 0.105, 1.9, 0.26);
+        const ctx = this.ctx;
+        const now = ctx.currentTime + 0.01;
+
+        // 0.00 ~ 0.30s: 引力坍缩蓄力上扬晶铃 + 空灵吸气风声
+        const chargeArp = [65, 69, 72, 77, 81];
+        chargeArp.forEach((m, i) => {
+          this.playBellNote(this.midiToFreq(m), now + i * 0.056, 0.075 + i * 0.01, 0.9, 0.24);
         });
-        this.playPadChord([53, 60, 69], now, 2.2, 0.045);
+        if (this.noiseBuf) {
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 3.6;
+          bp.frequency.setValueAtTime(380, now);
+          bp.frequency.exponentialRampToValueAtTime(2600, now + 0.31);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.11, now + 0.28);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+          src.connect(bp); bp.connect(g); g.connect(this.wetBus);
+          src.start(now); src.stop(now + 0.42);
+        }
+
+        // 0.32s: 超新星爆闪瞬间——柔暖低频光波冲击 + Fmaj9 晶钻星瀑和弦！
+        const burstAt = now + 0.31;
+        const sub = ctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(118, burstAt);
+        sub.frequency.exponentialRampToValueAtTime(48, burstAt + 0.55);
+        const sg = ctx.createGain();
+        sg.gain.setValueAtTime(0.0001, burstAt);
+        sg.gain.linearRampToValueAtTime(0.24, burstAt + 0.014);
+        sg.gain.exponentialRampToValueAtTime(0.0001, burstAt + 0.72);
+        sub.connect(sg); sg.connect(this.dryBus); sg.connect(this.wetBus);
+        sub.start(burstAt); sub.stop(burstAt + 0.76);
+
+        const burstChord = [65, 72, 76, 77, 81, 84, 89];
+        burstChord.forEach((m, i) => {
+          this.playBellNote(this.midiToFreq(m), burstAt + i * 0.028, 0.115, 2.2, 0.30);
+        });
+        this.playPadChord([53, 60, 69], burstAt, 2.4, 0.05);
+
+        // 0.89s: 召唤长虹抵达右上天际、点亮流星瞬间的清脆星芒高音叮声！
+        const skyAt = now + 0.89;
+        this.playBellNote(this.midiToFreq(89), skyAt, 0.125, 1.8, 0.36);
+        this.playBellNote(this.midiToFreq(96), skyAt + 0.035, 0.085, 1.5, 0.32);
       }
 
       playMeteorWhoosh() {
@@ -3661,7 +3827,7 @@
     const isLaunchDebug = launchDebugParam !== null && !Number.isNaN(launchDebugParam);
 
     let started = !forceIdleParam && (isFixedFrame || autoStartParam || isLaunchDebug);
-    let animTime = isFixedFrame ? fixedTimeParam : 0.0;
+    let animTime = isFixedFrame ? fixedTimeParam : (isLaunchDebug ? Math.max(0.0, launchDebugParam - 0.84) : 0.0);
     let launchAge = isLaunchDebug ? launchDebugParam : (isFixedFrame ? 99.0 : (autoStartParam ? 0.0 : -1.0));
     let paused = isFixedFrame || isLaunchDebug;
     let autoLoop = false;
@@ -3920,8 +4086,8 @@
         envTime += dt;
         if (started) {
           launchAge += dt;
-          // 点击后 0.30s 完成蓄力爆散与召唤光束起飞，顺滑点燃右上高空流星！
-          if (launchAge >= 0.30) {
+          // 点击后 0.00~0.32s 星核坍缩蓄力 -> 0.32~0.90s 3D 冲击环+召唤长虹直冲右上天际 -> 0.84s 精准点燃极夜流星！
+          if (launchAge >= 0.84) {
             animTime += dt;
             if (autoLoop && animTime >= LOOP_DURATION) {
               launchAge = 0.0;
@@ -3935,7 +4101,7 @@
       }
 
       // 实时驱动同步分镜音效（纯 Web Audio 零延迟声景）
-      if (!paused && started && launchAge >= 0.30) {
+      if (!paused && started && launchAge >= 0.84) {
         if (animTime >= 0.08 && !audio.sfxFired.meteor) {
           audio.sfxFired.meteor = true;
           audio.playMeteorWhoosh();
@@ -4007,16 +4173,31 @@
       const distCurve = mix(0.94, 1.0, smootherstep(3.3, 5.6, t)) - sigilLookAmt * 0.15;
       const breathZoom = 1.0 - 0.024 * smootherstep(10.5, 19.5, t) + Math.sin(t * 0.35) * 0.008;
 
+      // 点击瞬间电影推拉呼吸镜头：0.00~0.32s 引力坍缩微推近 -> 0.32s 超新星爆闪弹性微后撤并轻震！
+      let launchZoom = 1.0;
+      let launchShakeX = 0.0, launchShakeY = 0.0;
+      if (started && launchAge >= 0.0 && launchAge < 1.5) {
+        const pullIn = smootherstep(0.0, 0.30, launchAge) * (1.0 - smootherstep(0.30, 0.56, launchAge));
+        const recoil = smootherstep(0.30, 0.48, launchAge) * (1.0 - smootherstep(0.48, 1.35, launchAge));
+        launchZoom = 1.0 - pullIn * 0.072 + recoil * 0.036;
+        const burstAgeCam = launchAge - 0.31;
+        if (burstAgeCam > 0.0 && burstAgeCam < 0.38) {
+          const bShake = Math.exp(-burstAgeCam * 11.5) * 0.075;
+          launchShakeX = Math.sin(burstAgeCam * 74.0) * bShake;
+          launchShakeY = Math.cos(burstAgeCam * 88.0) * bShake * 0.7;
+        }
+      }
+
       // 1.62s 流星撞击湖心时的克制微震动
       const impactAge = t - 1.62;
       const shakeAmt = impactAge > 0.0 && impactAge < 0.55 ? Math.exp(-impactAge * 9.0) * 0.14 : 0.0;
-      const shakeX = Math.sin(impactAge * 62.0) * shakeAmt;
-      const shakeY = Math.cos(impactAge * 78.0) * shakeAmt * 0.7;
+      const shakeX = Math.sin(impactAge * 62.0) * shakeAmt + launchShakeX;
+      const shakeY = Math.cos(impactAge * 78.0) * shakeAmt * 0.7 + launchShakeY;
 
       const autoYaw = Math.sin(Math.max(0, t - 6.0) * 0.16) * 0.055;
       const totalYaw = userYaw + autoYaw;
       const totalPitch = clamp(basePitch + userPitch, -0.35, 0.78);
-      const dist = baseDist * distCurve * breathZoom * camDistScale;
+      const dist = baseDist * distCurve * breathZoom * launchZoom * camDistScale;
 
       const eyeX = Math.sin(totalYaw) * Math.cos(totalPitch) * dist + shakeX;
       const eyeY = baseTargetY + Math.sin(totalPitch) * dist + shakeY;
@@ -4196,9 +4377,9 @@
       gl.uniform4f(U_MAIN.uClickRipple, clickRipple.x, clickRipple.z, clickRipAge, clickRipActive);
       gl.drawArrays(gl.POINTS, 0, mainParticles.count);
 
-      // 3D 悬浮星尘星盘（待机呼吸 + 点击后 0.0~1.15s 璀璨星花爆散并召唤流星！）
-      const idleOrbAlpha = !started ? 1.0 : (1.0 - smoothstep(0.85, 1.15, launchAge));
-      if (idleOrbAlpha > 0.002 && launchAge < 1.25) {
+      // 3D 悬浮星尘星盘 -> 加速坍缩 -> 超新星 3D 冲击星环 -> 螺旋召唤长虹直冲右上天际 (0.0~1.48s)
+      const idleOrbAlpha = !started ? 1.0 : (1.0 - smoothstep(1.18, 1.48, launchAge));
+      if (idleOrbAlpha > 0.002 && launchAge < 1.52) {
         gl.disable(gl.DEPTH_TEST);
         gl.useProgram(idleOrbProg);
         gl.bindVertexArray(idleOrbGeo.vao);
@@ -4295,15 +4476,46 @@
       }
 
       // 1E. 关键电影光效精灵
-      // (0) 待机星核呼吸柔光 + 点击瞬间的粉紫唤醒爆闪耀斑！
+      // (0) 待机星核呼吸柔光 + 点击多阶段电影光效（坍缩灼白奇点 -> 超新星横向耀斑 -> 领航星光 -> 天际点亮星爆！）
       if (!started) {
         const idleBreath = 0.34 + 0.10 * Math.sin(idleTime * 2.4) + hoverAmt * 0.22;
         drawFlare(0.0, -0.85, 0.0, 4.2 + hoverAmt * 0.8, 1.55 + hoverAmt * 0.25, [1.45, 0.72, 1.38], idleBreath, 0);
-      } else if (launchAge >= 0.0 && launchAge < 0.85) {
-        const launchFlash = Math.exp(-Math.pow((launchAge - 0.14) * 5.8, 2.0)) * 1.85;
-        const flareW = mix(4.2, 9.5, smoothstep(0.0, 0.38, launchAge));
-        const flareH = mix(1.55, 2.6, smoothstep(0.0, 0.38, launchAge));
-        drawFlare(0.0, -0.85, 0.0, flareW, flareH, [1.58, 0.76, 1.48], launchFlash, 0);
+      } else if (launchAge >= 0.0 && launchAge < 1.48) {
+        // 阶段 A (0.00~0.32s): 坍缩聚能灼白星点
+        if (launchAge < 0.38) {
+          const ch = smoothstep(0.0, 0.30, launchAge);
+          const chFade = 1.0 - smoothstep(0.30, 0.38, launchAge);
+          const chW = mix(4.2, 1.9, ch);
+          const chH = mix(1.55, 0.95, ch);
+          drawFlare(0.0, -0.85, 0.0, chW, chH, [1.85, 1.35, 1.95], (0.45 + ch * 1.45) * chFade, 0);
+        }
+        // 阶段 B (0.30~0.68s): 利落晶莹的超新星爆闪 + 瞬态电影光丝（0.58s 前彻底收净不留残条！）
+        if (launchAge >= 0.29 && launchAge < 0.72) {
+          const bAge = launchAge - 0.31;
+          const coreFlash = Math.exp(-Math.pow((launchAge - 0.33) * 10.5, 2.0)) * 1.45;
+          const streakFlash = bAge > 0.0 ? Math.exp(-bAge * 13.5) * smoothstep(0.0, 0.025, bAge) * 0.95 : 0.0;
+          const flareW = mix(2.6, 8.8, smoothstep(0.29, 0.52, launchAge));
+          const flareH = mix(1.0, 2.1, smoothstep(0.29, 0.50, launchAge));
+          drawFlare(0.0, -0.85, 0.0, flareW, flareH, [1.68, 0.96, 1.66], coreFlash, 0);
+          drawFlare(0.0, -0.85, 0.0, flareW * 1.15, 0.46, [1.52, 0.80, 1.56], streakFlash, 2);
+        }
+        // 阶段 C (0.33~0.92s): 螺旋召唤长虹领航璀璨彗头！
+        if (launchAge >= 0.33 && launchAge <= 0.93) {
+          const su = clamp((launchAge - 0.32) / 0.58, 0.0, 1.0);
+          const inv = 1.0 - su;
+          const sx = inv * inv * 0.0 + 2.0 * inv * su * (-1.6) + su * su * 10.6;
+          const sy = inv * inv * (-0.85) + 2.0 * inv * su * 4.6 + su * su * 6.4;
+          const sz = inv * inv * 0.0 + 2.0 * inv * su * (-0.8) + su * su * (-4.6);
+          const sFade = smoothstep(0.0, 0.12, su) * (1.0 - smoothstep(0.88, 1.0, su));
+          drawFlare(sx, sy, sz, 3.0, 1.25, [1.75, 1.08, 1.78], sFade * 1.32, 0);
+        }
+        // 阶段 D (0.85~1.34s): 召唤星带精准抵达右上天际 -> 点亮锐利星芒诞出极夜流星！
+        if (launchAge >= 0.84 && launchAge < 1.34) {
+          const skyAge = launchAge - 0.89;
+          const skyFlash = Math.exp(-Math.pow(skyAge * 8.2, 2.0)) * 1.52;
+          const skyScale = mix(1.2, 4.3, smoothstep(0.84, 1.04, launchAge));
+          drawFlare(10.6, 6.4, -4.6, skyScale, skyScale * 0.52, [1.85, 1.22, 1.95], skyFlash, 0);
+        }
       }
 
       // (a) 极夜流星耀眼粉白彗核 + 湖面预映微光 (0.08s ~ 1.65s)
@@ -4386,9 +4598,15 @@
       bindTex(3, U_COMP.uBloom3, fbos.b3b.tex);
       bindTex(4, U_COMP.uAnamorphic, fbos.anaA.tex);
 
-      // 流星俯冲与坠湖撞击时增强电影镜头横向拉丝耀斑，成树后回归清透星辉
-      const anaBoost = mix(0.46, 0.13, smoothstep(2.4, 5.6, t));
-      gl.uniform1f(U_COMP.uBloomStrength, 0.86);
+      // 点击超新星瞬间适度增强星芒质感，迅速回落保持夜空通透
+      const launchAnaPulse = (started && launchAge >= 0.28 && launchAge < 0.72)
+        ? Math.exp(-Math.pow((launchAge - 0.33) * 10.0, 2.0)) * 0.26
+        : 0.0;
+      const launchBloomPulse = (started && launchAge >= 0.28 && launchAge < 0.72)
+        ? Math.exp(-Math.pow((launchAge - 0.33) * 9.0, 2.0)) * 0.20
+        : 0.0;
+      const anaBoost = mix(0.46, 0.13, smoothstep(2.4, 5.6, t)) + launchAnaPulse;
+      gl.uniform1f(U_COMP.uBloomStrength, 0.86 + launchBloomPulse);
       gl.uniform1f(U_COMP.uAnamorphicStrength, anaBoost);
       gl.uniformMatrix3fv(U_COMP.uThemeMat, false, curThemeMat);
       gl.uniform3fv(U_COMP.uThemeLift, curThemeLift);
