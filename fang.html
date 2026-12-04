@@ -1142,9 +1142,9 @@
       'const string RECIPIENT = "Fang Cingsing";',
       '',
       'void eternal_winter_wish(vec3 heart) {',
-      '  // Every star in this sky beats for you.',
-      '  fly_fireflies(sigil_center, heart, uBeatPulse);',
-      '  sync_aurora_melody(uBassEnergy, uThemeMat);',
+      '  // Still tree above, living waves below.',
+      '  ripple_star_lake(uMusicVolume, uBeatRipples);',
+      '  sync_aurora_melody(uMusicVolume, uThemeMat);',
       '  // Forever yours, under every winter sky.',
       '}'
     ];
@@ -1743,7 +1743,7 @@
 
       const TREE_COUNT = Math.round(182000 * qualityScale);
       const SPLASH_COUNT = Math.round(22000 * qualityScale);
-      const FLOOR_COUNT = Math.round(28000 * qualityScale);
+      const FLOOR_COUNT = Math.round(48000 * qualityScale);
       const TOTAL = TREE_COUNT + SPLASH_COUNT + FLOOR_COUNT;
 
       const posTree = new Float32Array(TOTAL * 4);    // (tx, ty, tz, heightNorm)
@@ -1958,37 +1958,45 @@
         idx++;
       }
 
-      // C. 28,000 颗全屏宽幅星海湖面粒子（0s 静谧微光 -> 1.62s 激起三重星光冲击涟漪 -> 树底星河底座）
+      // C. 48,000 颗全屏高精度星海声波湖面粒子（含丝滑同心水波环 + 宽幅镜湖，实时响应音乐节奏与音量！）
       for (let i = 0; i < FLOOR_COUNT; i++) {
         const seed = rng();
-        const tier = i < FLOOR_COUNT * 0.24 ? 0 : (i < FLOOR_COUNT * 0.62 ? 1 : 2);
+        const fracI = i / FLOOR_COUNT;
+        const tier = fracI < 0.16 ? 0 : (fracI < 0.72 ? 1 : 2);
         const a = rng() * Math.PI * 2;
         let r, yOff, ringGlow;
 
         if (tier === 0) {
-          const u = Math.pow(rng(), 0.68);
-          r = mix(0.45, 4.2, u);
+          const u = Math.pow(rng(), 0.70);
+          r = mix(0.45, 4.3, u);
           yOff = 0.0;
           ringGlow = 0.85;
         } else if (tier === 1) {
-          const u = Math.pow(rng(), 0.72);
-          r = mix(3.2, 9.6, u);
-          r += Math.sin(r * 2.0 - a * 2.0) * 0.22;
-          yOff = Math.sin(r * 1.7 + a * 2.0) * 0.06;
-          ringGlow = 0.55;
+          // 一半沿细腻的 24 道同心涟漪环排布，一半自然铺展，使每道音乐节拍波纹扩散都清晰立体如真实星海湖面！
+          if (rng() < 0.54) {
+            const ringIdx = Math.floor(rng() * 24);
+            r = 3.25 + ringIdx * 0.44 + (rng() - 0.5) * 0.16;
+            yOff = 0.0;
+            ringGlow = 0.76 - (ringIdx / 24) * 0.24;
+          } else {
+            const u = Math.pow(rng(), 0.76);
+            r = mix(3.1, 13.8, u);
+            yOff = (rng() - 0.5) * 0.04;
+            ringGlow = 0.56;
+          }
         } else {
-          const u = Math.pow(rng(), 0.84);
-          r = mix(6.5, 16.0, u);
-          const wave = Math.sin(r * 1.1 + a * 3.0);
-          r += wave * 0.35;
-          yOff = wave * 0.12;
-          ringGlow = 0.30 + 0.32 * Math.max(0, wave);
+          const u = Math.pow(rng(), 0.82);
+          r = mix(8.2, 17.5, u);
+          const wave = Math.sin(r * 1.2 + a * 2.0);
+          r += wave * 0.24;
+          yOff = wave * 0.06;
+          ringGlow = 0.32 + 0.30 * Math.max(0, wave);
         }
 
-        const fx = Math.cos(a) * r * (tier === 2 ? 1.18 : 1.0);
-        const fz = Math.sin(a) * r * (tier === 2 ? 0.74 : 0.94);
-        const fy = LAKE_Y + yOff + (rng() - 0.5) * 0.08;
-        const rNorm = clamp(Math.hypot(fx, fz) / 16.5, 0, 1);
+        const fx = Math.cos(a) * r * (tier === 2 ? 1.14 : 1.05);
+        const fz = Math.sin(a) * r * (tier === 2 ? 0.78 : 0.92);
+        const fy = LAKE_Y + yOff + (rng() - 0.5) * 0.05;
+        const rNorm = clamp(Math.hypot(fx, fz) / 17.5, 0, 1);
 
         const p4 = idx * 4;
         posTree[p4] = fx; posTree[p4 + 1] = fy; posTree[p4 + 2] = fz; posTree[p4 + 3] = rNorm;
@@ -1996,8 +2004,8 @@
         posLaunch[p4] = a; posLaunch[p4 + 1] = Math.hypot(fx, fz); posLaunch[p4 + 2] = tier; posLaunch[p4 + 3] = 0;
         branchDir[p4] = 1; branchDir[p4 + 1] = 0; branchDir[p4 + 2] = 0; branchDir[p4 + 3] = 1.0;
         meta[p4] = seed;
-        meta[p4 + 1] = tier === 0 ? mix(1.0, 2.2, rng()) : mix(0.95, 2.4, Math.pow(rng(), 1.45));
-        meta[p4 + 2] = rng() < 0.055 ? 0.55 : 0.0;
+        meta[p4 + 1] = tier === 0 ? mix(1.0, 2.2, rng()) : (tier === 1 ? mix(1.05, 2.55, Math.pow(rng(), 1.38)) : mix(0.95, 2.35, Math.pow(rng(), 1.45)));
+        meta[p4 + 2] = rng() < 0.075 ? 0.62 : 0.0;
         meta[p4 + 3] = 2.0; // role 2: lake floor
         idx++;
       }
@@ -2582,7 +2590,9 @@
       uniform float uPulseR;     // 能量由外向内汇聚/随音乐强拍向外脉冲环半径 [0, 1.2]
       uniform float uPulseAmp;   // 脉冲强度
       uniform float uAlpha;      // 星阵总亮度（展示期耀眼璀璨，成树期典雅收光衬托圣诞树！）
-      uniform vec3 uMusic;       // (bass, high, beatPulse) 音乐实时频段能量
+      uniform vec4 uMusic;       // (vol, bass, beatPulse, high) 音乐实时音量与节拍
+      uniform float uWavePhase;  // 连续声波相位（随实时音量加速推进）
+      uniform vec4 uBeatRipples[8]; // 8 道并行同心音乐节拍水波 (age, strength, speed, unused)
 
       out vec3 vColor;
       out float vAlpha;
@@ -2607,19 +2617,41 @@
         float kind = aInfo.w;
 
         vec3 p = aPos.xyz;
-        // 外环与主雪花臂微速差反向慢转，极富精密魔法星盘机械美感！
+        // 柔和微转六芒雪花星阵，几何水平轮廓保持典雅稳定，波纹与垂直起伏完全由下方声波驱动！
         float spinRate = (kind > 0.5 && kind < 1.5) ? -uSpin * 0.65 : uSpin;
         p.xz = rot2(spinRate) * p.xz;
-        // 音乐低频与重拍令六芒雪花阵轻盈呼吸起伏
-        p.xz *= (1.0 + uMusic.z * 0.022 + uMusic.x * 0.012);
+        float distXZ = length(p.xz);
 
         // 绽放前沿的耀眼冰晶生长波
         float revealMask = 1.0 - smoothstep(uRevealR - 0.10, uRevealR + 0.04, rNorm);
         float growEdge = exp(-pow((uRevealR - rNorm) * 14.0, 2.0)) * step(0.02, uRevealR) * (1.0 - smoothstep(1.02, 1.22, uRevealR));
 
-        // 能量脉冲环（3.1s 汇聚升树 / 成树后随音乐强拍向外扩散！）
+        // 8 道同心节拍水波自雪花法阵中心无缝向外传递至整片星海镜湖！
+        float vol = uMusic.x;
+        float bass = uMusic.y;
+        float beatRipGlow = 0.0;
+        float beatRipY = 0.0;
+        for (int k = 0; k < 8; k++) {
+          vec4 br = uBeatRipples[k];
+          if (br.x >= 0.0 && br.x < 2.2) {
+            float rFront = 0.55 + br.x * br.z;
+            float dWave = distXZ - rFront;
+            float widthK = mix(2.6, 1.25, br.y);
+            float decayK = mix(1.45, 0.45, br.y);
+            float fadeIn = smoothstep(0.0, 0.06, br.x);
+            float env = fadeIn * exp(-dWave * dWave * widthK) * exp(-br.x * decayK) * br.y;
+            beatRipGlow += env * 1.45;
+            beatRipY += env * cos(dWave * 3.4) * (0.09 + br.y * 0.24);
+          }
+        }
+        float contWave = sin(distXZ * 2.15 - uWavePhase);
+        float contY = contWave * (0.015 + vol * 0.12 + bass * 0.08) * (0.45 + 0.55 * rNorm);
+        float contCrest = pow(max(0.0, contWave), 2.4) * (0.08 + vol * 0.85);
+        float ringFactor = (kind >= 1.5 && kind < 2.5) ? 1.35 : 0.78;
+
+        // 能量脉冲环（3.1s 汇聚升树） + 声波水纹垂直浮荡
         float pulseWave = exp(-pow((rNorm - uPulseR) * 9.5, 2.0)) * uPulseAmp;
-        p.y += (growEdge * 0.16 + pulseWave * 0.22) * (0.6 + 0.4 * sin(seed * 20.0)) + uMusic.z * 0.095 * (1.0 - rNorm * 0.55);
+        p.y += (growEdge * 0.16 + pulseWave * 0.22) * (0.6 + 0.4 * sin(seed * 20.0)) + (beatRipY + contY) * ringFactor;
 
         float tw = 0.62 + 0.38 * sin(uTime * (3.2 + seed * 6.5) + seed * 70.0);
         float highTw = pow(0.5 + 0.5 * sin(uTime * (4.8 + seed * 9.0) + seed * 110.0), 4.0);
@@ -2635,19 +2667,22 @@
         else if (kind >= 1.5 && kind < 2.5) baseCol = colRing;
         else if (kind >= 2.5) baseCol = colNode;
 
-        // 叠加上升期冰蓝粉白闪光前沿、能量脉冲与音乐节奏光晕
-        vColor = baseCol * (0.82 + 0.32 * tw) * (1.0 + uMusic.z * 0.34 + uMusic.y * 0.14);
+        // 叠加上升期冰蓝粉白闪光前沿、能量脉冲与声波波峰亮纹
+        vColor = baseCol * (0.82 + 0.32 * tw);
         vColor += vec3(1.55, 1.78, 2.15) * growEdge * 0.85;
         vColor += vec3(1.95, 1.25, 1.72) * pulseWave * 1.15;
+        float sigilRipCap = min(1.15, beatRipGlow) * mix(0.28, 0.85, rNorm);
+        vColor += vec3(1.55, 1.28, 1.85) * (sigilRipCap * 0.58 + contCrest * 0.22 * rNorm) * ringFactor;
 
         float kindAlpha = kind > 2.5 ? 0.72 : (kind < 0.5 ? 0.44 : 0.34);
-        vAlpha = uAlpha * revealMask * kindAlpha * (0.68 + 0.32 * tw) + (growEdge * 0.45 + pulseWave * 0.48) * uAlpha;
-        vSparkle = sparkle * (0.5 + 0.5 * highTw) + growEdge * 0.35 + uMusic.z * 0.26 * (kind > 2.5 ? 1.0 : 0.35);
+        vAlpha = uAlpha * revealMask * kindAlpha * (0.68 + 0.32 * tw)
+               + (growEdge * 0.45 + pulseWave * 0.48 + (sigilRipCap * 0.26 + contCrest * 0.10 * rNorm) * ringFactor) * uAlpha;
+        vSparkle = sparkle * (0.5 + 0.5 * highTw) + growEdge * 0.35 + beatRipGlow * 0.25 * ringFactor;
 
         vec4 mvPos = uView * vec4(p, 1.0);
         gl_Position = uProj * mvPos;
         float dist = max(1.8, -mvPos.z);
-        gl_PointSize = clamp(size * (1.0 + growEdge * 0.55 + pulseWave * 0.50 + uMusic.z * 0.14) * (14.2 / dist) * uDpr, 0.9 * uDpr, 32.0 * uDpr);
+        gl_PointSize = clamp(size * (1.0 + growEdge * 0.55 + pulseWave * 0.50 + min(1.2, beatRipGlow) * 0.35 * ringFactor) * (14.2 / dist) * uDpr, 0.9 * uDpr, 32.0 * uDpr);
       }
     `, `#version 300 es
       precision highp float;
@@ -2710,7 +2745,6 @@
       uniform float uTime;
       uniform float uProgress;
       uniform float uAlpha;
-      uniform vec3 uMusic;
 
       out vec4 fragColor;
 
@@ -2731,12 +2765,12 @@
         vec3 vividPink = vec3(1.50, 0.32, 0.78);
         vec3 pearlPink = vec3(1.70, 1.06, 1.42);
         vec3 col = vividPink * softHalo * 0.94 + pearlPink * coreBand * 0.58;
-        col *= shimmer * stardust * (1.0 + uMusic.z * 0.30 + uMusic.x * 0.14);
+        col *= shimmer * stardust;
         col += vec3(2.1, 1.45, 1.85) * headGlow * (coreBand + softHalo * 0.65);
 
         float endFade = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.90, 1.0, u));
         float vis = mix(0.14, 1.0, vFrontFactor);
-        float intensity = uAlpha * reveal * endFade * vis * (softHalo * 0.44 + coreBand * 0.48) * (1.0 + uMusic.z * 0.18);
+        float intensity = uAlpha * reveal * endFade * vis * (softHalo * 0.44 + coreBand * 0.48);
         if (intensity <= 0.002) discard;
 
         fragColor = vec4(col * intensity, intensity);
@@ -2767,8 +2801,10 @@
       uniform float uIgniteWave;    // 自下而上松枝点亮波面 [-0.35, 1.25]
       uniform float uBaseBurst;     // 5.3s 树底扇形冰晶光浪
       uniform float uLakeAlpha;     // 湖面常态可见度（全程存在，坠湖后大亮！）
-      uniform vec4 uClickRipple;    // (wx, wz, age, active) 互动/音乐节拍触发的湖面星光水波！
-      uniform vec3 uMusic;          // (bass, high, beatPulse) 音乐实时频段能量
+      uniform vec4 uClickRipple;    // (wx, wz, age, active) 互动轻点触发的湖面星光水波！
+      uniform vec4 uMusic;          // (vol, bass, beatPulse, high) 音乐实时音量与节拍
+      uniform float uWavePhase;     // 连续音量水波推进相位
+      uniform vec4 uBeatRipples[8]; // 8 道并行同心音乐节拍水波 (age, strength, speed, unused)
 
       out vec3 vColor;
       out float vAlpha;
@@ -2882,31 +2918,74 @@
             rippleWaveY += cEnv * cos(dw * 3.0) * 0.28;
           }
 
-          p.y += rippleWaveY + sin(distXZ * 1.8 - uTime * 1.35 + seed * 3.0) * (tier > 1.5 ? 0.065 : 0.030);
           float awakened = smoothstep(0.0, 1.1, uImpactAge);
-          p.y += sin(distXZ * 2.1 - uTime * 2.8) * uMusic.x * 0.08 * awakened;
+          float vol = uMusic.x;
+          float bass = uMusic.y;
+
+          // 核心主角：8 道并行同心音乐节拍波纹（每次乐句/重拍自树底激起，按真实音量决定波高、亮光与传播距离！）
+          float beatRipGlow = 0.0;
+          float beatRipY = 0.0;
+          float beatRipRad = 0.0;
+          for (int k = 0; k < 8; k++) {
+            vec4 br = uBeatRipples[k]; // (age, strength, speed, unused)
+            if (br.x >= 0.0 && br.x < 3.6) {
+              float age = br.x;
+              float str = br.y;
+              float rFront = 0.85 + age * br.z;
+              float dWave = distXZ - rFront;
+              float widthK = mix(3.1, 1.25, str);
+              float decayK = mix(1.32, 0.34, str);
+              float fadeIn = smoothstep(0.0, 0.07, age);
+              float env = fadeIn * exp(-dWave * dWave * widthK) * exp(-age * decayK) * str;
+              // 主波峰后紧跟一道细腻次生水波涟漪
+              float dTrail = dWave + 0.88;
+              float env2 = fadeIn * exp(-dTrail * dTrail * (widthK * 1.55)) * exp(-age * (decayK * 1.12)) * str * 0.44;
+              beatRipGlow += env * 1.65 + env2 * 0.72;
+              beatRipY += (env * cos(dWave * 3.5) + env2 * cos(dTrail * 4.1)) * (0.16 + str * 0.54);
+              beatRipRad += env * sin(dWave * 3.5) * (0.04 + str * 0.16);
+            }
+          }
+
+          // 连续实时音量水波场：音乐轻柔时仅在树底微漾，音量渐强高潮时波峰高耸、璀璨浪纹席卷全屏镜湖！
+          float volReach = 1.0 - smoothstep(mix(4.2, 14.5, vol), mix(7.2, 18.5, vol), distXZ);
+          float contWave = sin(distXZ * 2.15 - uWavePhase);
+          float contCrest = pow(max(0.0, contWave), 2.3) * volReach * (0.08 + vol * 1.18 + bass * 0.45);
+          float contWaveY = contWave * volReach * (0.015 + vol * 0.28 + bass * 0.18);
+
+          p.y += rippleWaveY + (beatRipY + contWaveY) * awakened;
+          vec2 radDir = distXZ > 0.001 ? (p.xz / distXZ) : vec2(0.0);
+          p.xz += radDir * beatRipRad * awakened;
 
           worldPos = p;
           float tw = 0.55 + 0.45 * sin(uTime * (2.4 + seed * 5.0) + seed * 60.0);
-          float centerGlow = exp(-rNorm * 3.6);
+          float centerGlow = exp(-rNorm * 3.4);
 
           vec3 quietLake = vec3(0.42, 0.28, 0.56);
-          vec3 wingCol = vec3(0.70, 0.26, 0.56);
-          vec3 midCol = vec3(0.98, 0.46, 0.78);
-          vec3 innerCol = vec3(1.38, 0.92, 1.24);
+          vec3 wingCol = vec3(0.72, 0.28, 0.58);
+          vec3 midCol = vec3(1.02, 0.48, 0.80);
+          vec3 innerCol = vec3(1.42, 0.96, 1.28);
           vec3 activeCol = mix(wingCol, midCol, clamp(ringGlow, 0.0, 1.0));
           activeCol = mix(activeCol, innerCol, clamp(centerGlow * 1.25, 0.0, 1.0));
 
+          // 护核抗过曝遮罩：树底内圈保持六芒雪花细节纤毫毕现，外圈 4.2~17.5 宽幅同心波纹极致清晰立体！
+          float outerMask = smoothstep(2.0, 5.4, distXZ);
+          float cappedBeatGlow = min(1.55, beatRipGlow) * mix(0.24, 1.0, outerMask);
+          float cappedContCrest = min(1.35, contCrest) * mix(0.25, 1.0, outerMask);
+          float totalRipple = rippleBoost + (cappedBeatGlow + cappedContCrest * 0.68) * awakened;
           vColor = mix(quietLake, activeCol, awakened);
-          // 冲击波波峰泛起冷冰白+樱花粉耀眼浪光，叠加音乐重拍湖心辉光！
-          vColor += vec3(1.65, 1.42, 1.95) * rippleBoost * 0.95;
-          vColor += vec3(0.55, 0.42, 0.72) * uMusic.z * (0.28 + 0.72 * centerGlow) * awakened;
+          // 撞击波 + 音乐节拍波峰泛起冷冰白与樱花粉星光！
+          vColor += vec3(1.65, 1.42, 1.95) * rippleBoost * 0.92;
+          vColor += vec3(1.58, 1.28, 1.96) * cappedBeatGlow * (0.52 + 0.62 * vol) * awakened;
+          vColor += vec3(1.12, 0.78, 1.42) * cappedContCrest * 0.62 * awakened;
 
-          float radialFade = 1.0 - smoothstep(0.18, 1.0, rNorm);
-          float baseA = mix(0.055, 0.14 + 0.38 * radialFade, awakened);
-          vAlpha = uLakeAlpha * baseA * (0.52 + 0.48 * tw) * (0.72 + 0.42 * ringGlow) + rippleBoost * 0.55;
-          vSparkle = sparkle * tw + rippleBoost * 0.30 + uMusic.z * 0.14 * awakened;
-          ptSize = baseSize * (0.86 + 0.40 * centerGlow + rippleBoost * 0.45 + uMusic.z * 0.12 * awakened);
+          float radialFade = 1.0 - smoothstep(0.16, 1.0, rNorm);
+          float volLakeBright = mix(0.55, 1.22, vol) * (0.28 + 0.72 * volReach) * mix(0.68, 1.0, outerMask);
+          float baseA = mix(0.055, (0.085 + 0.30 * radialFade) * volLakeBright, awakened);
+          vAlpha = uLakeAlpha * baseA * (0.52 + 0.48 * tw) * (0.72 + 0.42 * ringGlow)
+                 + rippleBoost * 0.52
+                 + (cappedBeatGlow * 0.46 + cappedContCrest * 0.24) * uLakeAlpha * awakened;
+          vSparkle = sparkle * tw + min(1.6, totalRipple) * 0.30;
+          ptSize = baseSize * (0.86 + 0.32 * centerGlow + min(1.6, totalRipple) * 0.52);
         }
 
         // ============================================================
@@ -2950,20 +3029,12 @@
           pArc.xz = rot2(arcEnv * (2.35 + hNorm * 1.45)) * pArc.xz;
           pArc.y += arcEnv * 0.85 * (0.4 + 0.6 * seed);
 
-          // --- 最终态：羽状松针粉钻雪松 ---
+          // --- 最终态：羽状松针粉钻雪松（成树后稳静巍然如冰钻雕塑，所有音乐律动聚焦于下方镜湖波纹！）---
           vec3 pTree = aPosTree.xyz;
           pTree.xz = rot2(uTreeSpin) * pTree.xz;
-          float sway = sin(uTime * 1.12 + hNorm * 4.5 + seed * 6.28) * 0.015 * (1.0 - 0.5 * hNorm);
-          pTree.x += sway;
-          pTree.z += cos(uTime * 1.02 + hNorm * 4.0 + seed * 6.28) * 0.013 * (1.0 - 0.5 * hNorm);
 
           float localWave = smoothstep(hNorm - 0.08, hNorm + 0.075, uIgniteWave - (seed - 0.5) * 0.055);
           float igniteFlash = exp(-pow((uIgniteWave - hNorm) * 12.5, 2.0)) * step(0.01, uIgniteWave) * (1.0 - smoothstep(1.05, 1.24, uIgniteWave));
-
-          // 音乐节拍呼吸律动：重拍与低频令松枝粒子群轻盈外扩并微扬闪烁！
-          float beatTree = (uMusic.z * 0.024 + uMusic.x * 0.014) * localWave;
-          pTree.xz *= (1.0 + beatTree * (0.35 + 0.65 * radFrac));
-          pTree.y += (uMusic.z * 0.060 + uMusic.x * 0.030) * localWave * hNorm;
 
           vec3 burstOut = normalize(vec3(pTree.x, 0.05, pTree.z) + vec3(0.0001)) * igniteFlash * 0.16;
           worldPos = mix(pArc, pTree + burstOut, localWave);
@@ -3009,8 +3080,6 @@
           colTree += vec3(0.18, 0.13, 0.18) * smoothstep(0.86, 0.98, hNorm);
           colTree += vec3(1.62, 1.36, 1.52) * highTw * (sparkle * 1.45 + 0.06);
           colTree += vec3(1.55, 1.02, 1.34) * igniteFlash * 0.68;
-          colTree *= (1.0 + uMusic.z * 0.24 * (0.35 + 0.65 * edgeMask) + uMusic.y * 0.14 * highTw);
-          colTree += vec3(0.45, 0.32, 0.48) * uMusic.z * (sparkle * 1.15 + 0.10 * edgeMask);
 
           // 从法阵起飞时发亮，落入骨架后沉为神秘暗粉，点亮波面扫过后爆绽粉钻！
           vec3 colPreTree = mix(colSkel, colRise, arcEnv * 0.92 + (1.0 - pEase) * 0.55);
@@ -3028,10 +3097,10 @@
 
           float riseSize = baseSize * (0.72 + arcEnv * 0.35);
           float skelSize = baseSize * (0.58 + uBaseBurst * skirtMask * 0.42);
-          float treeSize = baseSize * (1.12 + highTw * sparkle * 0.62 + igniteFlash * 0.32 + uMusic.z * (0.14 + sparkle * 0.24) + uMusic.y * 0.08 * highTw);
+          float treeSize = baseSize * (1.12 + highTw * sparkle * 0.62 + igniteFlash * 0.32);
           ptSize = mix(mix(riseSize, skelSize, smoothstep(0.74, 1.0, pEase)), treeSize, localWave);
 
-          vSparkle = sparkle * (localWave * (0.50 + 0.50 * highTw + uMusic.z * 0.55) + arcEnv * 0.65);
+          vSparkle = sparkle * (localWave * (0.50 + 0.50 * highTw) + arcEnv * 0.65);
         }
 
         vec4 mvPos = uView * vec4(worldPos, 1.0);
@@ -3095,7 +3164,6 @@
       uniform float uTreeSpin;
       uniform float uProgress;
       uniform float uAlpha;
-      uniform vec3 uMusic;
 
       out vec3 vColor;
       out float vAlpha;
@@ -3115,7 +3183,7 @@
         }
         float seed = aInfo.x, size = aInfo.y, coreW = aInfo.z, flowOff = aInfo.w;
         vec3 p = aPos.xyz;
-        p.y += sin(uTime * 2.6 + u * 28.0 + seed * 12.0) * 0.032 * (1.0 - coreW * 0.6);
+        // 丝带粒子随静止树体典雅贴合，仅保留细腻流光闪烁
         p.xz = rot2(uTreeSpin) * p.xz;
 
         float reveal = 1.0 - smoothstep(uProgress - 0.05, uProgress + 0.02, u);
@@ -3129,14 +3197,14 @@
 
         vec3 outerPink = vec3(1.52, 0.36, 0.84);
         vec3 coreWhitePink = vec3(1.92, 1.32, 1.62);
-        vColor = (mix(outerPink, coreWhitePink, coreW * 0.75) * pulse + vec3(2.0, 1.35, 1.72) * headGlow) * (1.0 + uMusic.z * 0.32 + uMusic.y * 0.16);
+        vColor = mix(outerPink, coreWhitePink, coreW * 0.75) * pulse + vec3(2.0, 1.35, 1.72) * headGlow;
         float topTaper = 1.0 - 0.20 * smoothstep(0.85, 1.0, u);
         vAlpha = (uAlpha * reveal * (coreW > 0.7 ? 0.32 : 0.14) * tw * topTaper + headGlow * 0.42) * frontVis;
         vCore = coreW;
 
         gl_Position = uProj * mvPos;
         float dist = max(1.8, -mvPos.z);
-        gl_PointSize = clamp(size * (1.0 + headGlow * 0.65 + uMusic.z * 0.18) * (13.8 / dist) * uDpr, 1.0 * uDpr, 28.0 * uDpr);
+        gl_PointSize = clamp(size * (1.0 + headGlow * 0.65) * (13.8 / dist) * uDpr, 1.0 * uDpr, 28.0 * uDpr);
       }
     `, `#version 300 es
       precision highp float;
@@ -3167,7 +3235,6 @@
       uniform float uTreeSpin;
       uniform float uForm;
       uniform float uAlpha;
-      uniform vec3 uMusic;
 
       out vec3 vColor;
       out float vAlpha;
@@ -3191,22 +3258,20 @@
         vec3 tipOrigin = vec3(0.0, 4.35, 0.0);
         vec3 rel = aPos.xyz - tipOrigin;
         rel.xz = rot2((1.0 - ease) * 3.8) * rel.xz;
-        float beatScale = 1.0 + 0.020 * sin(uTime * 2.5) + uMusic.z * 0.085 + uMusic.x * 0.040;
-        vec3 p = tipOrigin + rel * ease * beatScale;
-        p.xz = rot2(sin(uTime * 0.45) * 0.22 + uTreeSpin * 0.10) * p.xz;
+        vec3 p = tipOrigin + rel * ease;
 
         float tw = 0.58 + 0.42 * sin(uTime * (4.0 + seed * 7.0) + seed * 55.0);
         vec3 innerRose = vec3(1.26, 0.28, 0.72);
         vec3 rimSakura = vec3(1.58, 0.86, 1.24);
         float tipDamp = smoothstep(4.32, 4.74, p.y) * 0.35 + 0.65;
-        vColor = mix(innerRose, rimSakura, rimW * 0.74) * (0.82 + 0.34 * tw) * tipDamp * (1.0 + uMusic.z * 0.36 + uMusic.y * 0.16);
+        vColor = mix(innerRose, rimSakura, rimW * 0.74) * (0.82 + 0.34 * tw) * tipDamp;
         vAlpha = uAlpha * localF * mix(0.22, 0.48, rimW) * (0.65 + 0.35 * tw);
-        vSparkle = sparkle * tw + uMusic.z * 0.30 * rimW;
+        vSparkle = sparkle * tw;
 
         vec4 mvPos = uView * vec4(p, 1.0);
         gl_Position = uProj * mvPos;
         float dist = max(1.8, -mvPos.z);
-        gl_PointSize = clamp(size * (1.0 + uMusic.z * 0.18) * (13.8 / dist) * uDpr, 1.0 * uDpr, 24.0 * uDpr);
+        gl_PointSize = clamp(size * (13.8 / dist) * uDpr, 1.0 * uDpr, 24.0 * uDpr);
       }
     `, `#version 300 es
       precision highp float;
@@ -3921,15 +3986,17 @@
     `);
 
     const U_CORE = getUniforms(treeCoreProg, ['uProj', 'uView', 'uTreeSpin', 'uCamPos', 'uIgniteWave', 'uCoreAlpha']);
-    const U_SIGIL = getUniforms(sigilProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uSpin', 'uRevealR', 'uPulseR', 'uPulseAmp', 'uAlpha', 'uMusic']);
-    const U_RIBBON_MESH = getUniforms(ribbonMeshProg, ['uProj', 'uView', 'uTreeSpin', 'uTime', 'uProgress', 'uAlpha', 'uMusic']);
+    const U_SIGIL = getUniforms(sigilProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uSpin', 'uRevealR', 'uPulseR', 'uPulseAmp', 'uAlpha', 'uMusic', 'uWavePhase']);
+    U_SIGIL.uBeatRipples = gl.getUniformLocation(sigilProg, 'uBeatRipples[0]') || gl.getUniformLocation(sigilProg, 'uBeatRipples');
+    const U_RIBBON_MESH = getUniforms(ribbonMeshProg, ['uProj', 'uView', 'uTreeSpin', 'uTime', 'uProgress', 'uAlpha']);
     const U_MAIN = getUniforms(mainParticleProg, [
       'uProj', 'uView', 'uTime', 'uDpr', 'uTreeSpin', 'uSigilSpin',
       'uImpactAge', 'uSplashAlpha', 'uRiseAlpha', 'uRiseProgress',
-      'uIgniteWave', 'uBaseBurst', 'uLakeAlpha', 'uClickRipple', 'uMusic'
+      'uIgniteWave', 'uBaseBurst', 'uLakeAlpha', 'uClickRipple', 'uMusic', 'uWavePhase'
     ]);
-    const U_RIBBON_PT = getUniforms(ribbonParticleProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uTreeSpin', 'uProgress', 'uAlpha', 'uMusic']);
-    const U_HEART = getUniforms(heartProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uTreeSpin', 'uForm', 'uAlpha', 'uMusic']);
+    U_MAIN.uBeatRipples = gl.getUniformLocation(mainParticleProg, 'uBeatRipples[0]') || gl.getUniformLocation(mainParticleProg, 'uBeatRipples');
+    const U_RIBBON_PT = getUniforms(ribbonParticleProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uTreeSpin', 'uProgress', 'uAlpha']);
+    const U_HEART = getUniforms(heartProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uTreeSpin', 'uForm', 'uAlpha']);
     const U_TRAIL = getUniforms(meteorTrailProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uTreeSpin', 'uMeteorProg', 'uMeteorFade', 'uIgniteProg', 'uIgniteAlpha']);
     const U_FLARE = getUniforms(flareProg, ['uProj', 'uView', 'uWorldPos', 'uScale', 'uColor', 'uIntensity', 'uStyle']);
     const U_SNOW = getUniforms(snowProg, ['uProj', 'uView', 'uTime', 'uDpr', 'uSnowAlpha']);
@@ -4415,33 +4482,79 @@
     const audio = new StarlightAudioEngine(false); // 专属版以背景音乐为主声轨，避免八音盒旋律与 BGM 和声冲突
 
     // =========================================================================
-    // 10.55 专属背景音乐自动播放与 30Hz DSP 实时节拍/频段包络引擎
+    // 10.55 专属背景音乐自动播放与 30Hz 4 通道音量/节拍 DSP 波纹引擎
     // =========================================================================
     const BGM_DURATION = 36.0838;
     const BGM_ENV_HZ = 30;
-    const BGM_ENV_B64 = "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";
+    const BGM_ENV_B64 = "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";
+    const BGM_BEATS = [[0.133,0.702],[0.7,0.217],[1.067,0.603],[1.767,0.325],[2.233,0.388],[2.667,0.682],[3.367,0.701],[3.833,0.736],[4.167,0.491],[4.767,0.587],[5.367,0.208],[6.133,0.396],[7.033,0.544],[7.533,0.795],[8.433,0.534],[9.133,0.297],[10.067,0.595],[10.767,0.377],[11.233,0.948],[12.133,0.571],[12.833,0.279],[13.533,0.333],[14.033,0.334],[14.433,0.501],[14.767,0.547],[15.167,0.534],[15.6,0.376],[16.067,0.309],[16.5,0.332],[16.967,0.42],[17.4,0.681],[17.867,0.485],[18.367,0.598],[18.8,0.772],[19.233,0.546],[19.7,0.367],[20.033,0.261],[20.567,0.366],[21.033,0.581],[21.367,0.341],[21.7,0.509],[22.167,0.894],[22.633,0.658],[23.1,0.736],[23.533,0.678],[24.0,0.587],[24.667,0.527],[25.1,0.355],[25.567,0.635],[26.033,0.743],[26.467,0.82],[26.933,0.624],[27.367,0.599],[27.833,0.581],[28.267,0.775],[28.767,0.876],[29.2,0.852],[29.867,0.649],[30.3,0.948],[30.733,0.545],[31.167,0.894],[31.6,0.667],[32.067,0.882],[32.467,0.839],[32.933,0.855],[33.333,0.655],[33.8,0.7],[34.233,0.528],[34.7,0.772],[35.1,0.612],[35.633,0.557]];
     const bgmEnvBytes = (() => {
       const bin = atob(BGM_ENV_B64);
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       return arr;
     })();
-    const BGM_ENV_STEPS = Math.floor(bgmEnvBytes.length / 3);
+    const BGM_ENV_STEPS = Math.floor(bgmEnvBytes.length / 4);
+    // 预积分连续波纹相位表：音量越大，水波向外推进越流畅澎湃，且完全无状态零接缝！
+    const bgmWavePhaseArr = (() => {
+      const arr = new Float32Array(Math.max(2, BGM_ENV_STEPS));
+      let ph = 0.0;
+      for (let i = 0; i < BGM_ENV_STEPS; i++) {
+        arr[i] = ph;
+        const vol = bgmEnvBytes[i * 4] / 255;
+        ph += (2.1 + 3.4 * vol) / BGM_ENV_HZ;
+      }
+      return arr;
+    })();
+    const BGM_WAVE_PHASE_LOOP = bgmWavePhaseArr[Math.max(0, BGM_ENV_STEPS - 1)] || 120.0;
 
     function sampleBgmEnv(sec) {
-      if (BGM_ENV_STEPS < 2) return { bass: 0, high: 0, beat: 0 };
+      if (BGM_ENV_STEPS < 2) return { vol: 0, bass: 0, beat: 0, high: 0, wavePhase: 0 };
+      const loops = Math.floor(Math.max(0, sec) / BGM_DURATION);
       const wrapped = ((sec % BGM_DURATION) + BGM_DURATION) % BGM_DURATION;
       const f = clamp(wrapped * BGM_ENV_HZ, 0, BGM_ENV_STEPS - 1.0001);
       const i0 = Math.floor(f);
       const i1 = Math.min(BGM_ENV_STEPS - 1, i0 + 1);
       const frac = f - i0;
-      const o0 = i0 * 3, o1 = i1 * 3;
+      const o0 = i0 * 4, o1 = i1 * 4;
       const inv = 1 / 255;
       return {
-        bass: mix(bgmEnvBytes[o0], bgmEnvBytes[o1], frac) * inv,
-        high: mix(bgmEnvBytes[o0 + 1], bgmEnvBytes[o1 + 1], frac) * inv,
-        beat: mix(bgmEnvBytes[o0 + 2], bgmEnvBytes[o1 + 2], frac) * inv
+        vol: mix(bgmEnvBytes[o0], bgmEnvBytes[o1], frac) * inv,
+        bass: mix(bgmEnvBytes[o0 + 1], bgmEnvBytes[o1 + 1], frac) * inv,
+        beat: mix(bgmEnvBytes[o0 + 2], bgmEnvBytes[o1 + 2], frac) * inv,
+        high: mix(bgmEnvBytes[o0 + 3], bgmEnvBytes[o1 + 3], frac) * inv,
+        wavePhase: loops * BGM_WAVE_PHASE_LOOP + mix(bgmWavePhaseArr[i0], bgmWavePhaseArr[i1], frac)
       };
+    }
+
+    // 纯解析计算当前 8 道并行同心音乐节拍波纹（流星 3.80s 坠湖唤醒镜湖后，全曲每个节拍按真实音量发射水波！）
+    const beatRipplesData = new Float32Array(8 * 4);
+    function fillBeatRipples(mSec, awakenedActive) {
+      for (let i = 0; i < 8; i++) {
+        beatRipplesData[i * 4] = -1.0;
+        beatRipplesData[i * 4 + 1] = 0.0;
+        beatRipplesData[i * 4 + 2] = 4.5;
+        beatRipplesData[i * 4 + 3] = 0.0;
+      }
+      if (!awakenedActive || mSec < 3.78) return;
+      const modT = ((mSec % BGM_DURATION) + BGM_DURATION) % BGM_DURATION;
+      const looped = mSec >= BGM_DURATION;
+      let slot = 0;
+      for (let i = BGM_BEATS.length - 1; i >= 0 && slot < 8; i--) {
+        const bt = BGM_BEATS[i][0];
+        if (!looped && bt < 3.78) continue;
+        let age = modT - bt;
+        if (age < 0.0 && looped) age += BGM_DURATION;
+        if (age >= 0.0 && age < 3.55) {
+          const str = BGM_BEATS[i][1];
+          const p4 = slot * 4;
+          beatRipplesData[p4] = age;
+          beatRipplesData[p4 + 1] = str;
+          beatRipplesData[p4 + 2] = mix(3.8, 5.9, str);
+          beatRipplesData[p4 + 3] = 0.0;
+          slot++;
+        }
+      }
     }
 
     // 精确音乐小节重拍踩点映射表（每个视觉大转折精准卡在钢琴/弦乐强拍！）
@@ -5351,12 +5464,13 @@
         }
       }
 
-      // 实时采样 30Hz 音乐低频/高频/重拍包络（待机封面保持静谧 0，启幕后精准踩点律动！）
-      const bgmEnv = started ? sampleBgmEnv(musicSec) : { bass: 0.0, high: 0.0, beat: 0.0 };
+      // 实时采样 30Hz 4 通道音乐音量/低频/节拍包络（待机封面保持静谧 0，启幕后精准驱动下方波纹！）
+      const bgmEnv = started ? sampleBgmEnv(musicSec) : { vol: 0.0, bass: 0.0, beat: 0.0, high: 0.0, wavePhase: 0.0 };
+      const musicVol = bgmEnv.vol;
       const musicBass = bgmEnv.bass;
-      const musicHigh = bgmEnv.high;
       const musicBeat = bgmEnv.beat;
-      const beatCueAge = evalNearestBeatCueAge(musicSec);
+      const musicHigh = bgmEnv.high;
+      const musicWavePhase = bgmEnv.wavePhase;
 
       // 4 套高定主题色系：默认随音乐强拍四色流光（樱花粉钻 -> 极夜冰蓝 -> 香槟黑金 -> 极光幻紫 -> 樱花粉钻）
       if (themeCycle) {
@@ -5397,7 +5511,7 @@
       if (hasCustomGreeting) {
         wishGreetingEl.classList.toggle('revealed', started && t >= 11.15);
       }
-      updateBeatFireflies(musicSec, envTime);
+      // 圣诞树保持静谧不跳动，仅保留用户手动点击星花，全部音乐节奏聚焦于下方镜湖波纹！
       const codeClock = t + smoothstep(0.31, 0.89, launchAge) * 0.45;
       updateCodeStream(codeClock, started && launchAge >= 0.31, musicBeat);
       btnCustomizeFloat.classList.toggle(
@@ -5416,13 +5530,12 @@
       const baseDist = aspect < 1.0 ? 20.4 / Math.max(0.55, aspect) : 18.0;
 
       const sigilLookAmt = smootherstep(1.55, 2.50, t) * (1.0 - smootherstep(3.25, 5.10, t));
-      const basePitch = mix(0.06, 0.145, smootherstep(4.0, 6.0, t)) + sigilLookAmt * 0.34;
-      const musicCamLift = musicBass * 0.08 * smootherstep(10.5, 13.0, t);
-      const baseTargetY = mix(-0.85, -0.32, smootherstep(3.3, 5.6, t)) - sigilLookAmt * 2.35 + musicCamLift;
+      const basePitch = mix(0.06, 0.165, smootherstep(4.0, 6.0, t)) + sigilLookAmt * 0.34;
+      const baseTargetY = mix(-0.85, -0.46, smootherstep(3.3, 5.6, t)) - sigilLookAmt * 2.35;
       const distCurve = mix(0.94, 1.0, smootherstep(3.3, 5.6, t)) - sigilLookAmt * 0.15;
-      const breathZoom = 1.0 - 0.024 * smootherstep(10.5, 19.5, t) + Math.sin(t * 0.35) * 0.008;
-      // 音乐低频与重拍推动镜头极优雅微幅呼吸引拍！
-      const musicZoom = 1.0 - (musicBeat * 0.024 + musicBass * 0.016) * smoothstep(1.5, 4.5, musicSec);
+      // 成树后镜头完全稳静锁定，令圣诞树纹丝不动、下方星海波纹成为视觉律动焦点！
+      const breathZoom = 1.0;
+      const musicZoom = 1.0;
 
       // 点击瞬间电影推拉呼吸镜头：0.00~0.31s 引力坍缩微推近 -> 1.03s 钢琴重拍超新星爆闪弹性微后撤并轻震！
       let launchZoom = 1.0;
@@ -5445,7 +5558,7 @@
       const shakeX = Math.sin(impactAge * 62.0) * shakeAmt + launchShakeX;
       const shakeY = Math.cos(impactAge * 78.0) * shakeAmt * 0.7 + launchShakeY;
 
-      const autoYaw = Math.sin(Math.max(0, t - 6.0) * 0.16) * 0.055;
+      const autoYaw = 0.0;
       const totalYaw = userYaw + autoYaw;
       const totalPitch = clamp(basePitch + userPitch, -0.35, 0.78);
       const dist = baseDist * distCurve * breathZoom * musicZoom * launchZoom * camDistScale;
@@ -5477,15 +5590,10 @@
       // 阶段三：地面六芒冰晶雪花法阵绽放 + 音乐强拍向外发光能量波环！
       const sigilRevealR = t < 1.64 ? 0.0 : mix(0.0, 1.24, smootherstep(1.66, 3.20, t));
       const pulsePhase = clamp((t - 3.12) / 1.55, 0.0, 1.0);
-      let sigilPulseR = 1.15 - pulsePhase * 1.20;
-      let sigilPulseAmp = Math.sin(pulsePhase * Math.PI) * 1.15;
-      if (t >= 10.8 && beatCueAge >= 0.0 && beatCueAge < 1.42) {
-        const bp = beatCueAge / 1.42;
-        sigilPulseR = mix(0.06, 1.18, bp);
-        sigilPulseAmp = Math.sin(bp * Math.PI) * 0.96;
-      }
-      const sigilAlpha = smoothstep(1.64, 1.92, t) * mix(1.12, 0.66, smootherstep(5.8, 7.6, t));
-      const sigilSpin = Math.max(0.0, t - 1.62) * 0.24;
+      const sigilPulseR = 1.15 - pulsePhase * 1.20;
+      const sigilPulseAmp = Math.sin(pulsePhase * Math.PI) * 1.15;
+      const sigilAlpha = smoothstep(1.64, 1.92, t) * mix(1.12, 0.68, smootherstep(5.8, 7.6, t));
+      const sigilSpin = mix(0.0, 0.72, smootherstep(1.62, 7.8, t));
 
       // 阶段四：法阵反重力星雨拔地升腾 -> 编织 34 层暗粉骨架 (3.05s ~ 5.20s)
       const riseAlpha = smoothstep(3.00, 3.38, t);
@@ -5510,7 +5618,8 @@
 
       // 阶段八：3D 漫天景深冬雪 (7.25s ~ ∞)
       const snowAlpha = smootherstep(7.25, 10.8, t);
-      const treeSpin = Math.max(0.0, t - 4.7) * 0.20;
+      // 成树后圣诞树平滑定格保持巍然静止，彻底不晃动、不旋转！
+      const treeSpin = mix(0.0, 0.36, smootherstep(4.7, 10.6, t));
 
       // =====================================================================
       // PASS 1: 主 HDR 场景渲染
@@ -5604,13 +5713,18 @@
         gl.uniform1f(U_SIGIL.uSpin, sigilSpin);
         gl.uniform1f(U_SIGIL.uRevealR, sigilRevealR);
         gl.uniform1f(U_SIGIL.uPulseR, sigilPulseR);
+        fillBeatRipples(musicSec, started && impactAge > 0.0);
         gl.uniform1f(U_SIGIL.uPulseAmp, sigilPulseAmp);
         gl.uniform1f(U_SIGIL.uAlpha, sigilAlpha);
-        gl.uniform3f(U_SIGIL.uMusic, musicBass, musicHigh, musicBeat);
+        gl.uniform4f(U_SIGIL.uMusic, musicVol, musicBass, musicBeat, musicHigh);
+        gl.uniform1f(U_SIGIL.uWavePhase, musicWavePhase);
+        gl.uniform4fv(U_SIGIL.uBeatRipples, beatRipplesData);
         gl.drawArrays(gl.POINTS, 0, sigilGeo.count);
+      } else {
+        fillBeatRipples(musicSec, started && impactAge > 0.0);
       }
 
-      // 主粒子系统（叠加音乐节拍树枝微呼吸、星芒闪烁与管弦强拍湖面星光涟漪！）
+      // 主粒子系统（圣诞树稳静如钻，底部 4.8 万颗星海镜湖随音乐节奏与音量激起层层同心星光波纹！）
       gl.useProgram(mainParticleProg);
       gl.bindVertexArray(mainParticles.vao);
       gl.uniformMatrix4fv(U_MAIN.uProj, false, projMat);
@@ -5630,12 +5744,12 @@
       const userRipActive = (clickRipple.birthTime > -50.0 && clickRipAge > 0.0 && clickRipAge < 2.8);
       if (userRipActive) {
         gl.uniform4f(U_MAIN.uClickRipple, clickRipple.x, clickRipple.z, clickRipAge, 1.0);
-      } else if (beatCueAge >= 0.0 && beatCueAge < 2.65) {
-        gl.uniform4f(U_MAIN.uClickRipple, 0.0, 0.0, beatCueAge, 1.0);
       } else {
         gl.uniform4f(U_MAIN.uClickRipple, 0.0, 0.0, 0.0, 0.0);
       }
-      gl.uniform3f(U_MAIN.uMusic, musicBass, musicHigh, musicBeat);
+      gl.uniform4f(U_MAIN.uMusic, musicVol, musicBass, musicBeat, musicHigh);
+      gl.uniform1f(U_MAIN.uWavePhase, musicWavePhase);
+      gl.uniform4fv(U_MAIN.uBeatRipples, beatRipplesData);
       gl.drawArrays(gl.POINTS, 0, mainParticles.count);
 
       // 3D 悬浮星尘星盘 -> 加速坍缩 -> 超新星 3D 冲击星环 -> 螺旋召唤长虹直冲右上天际 (0.0~1.48s)
@@ -5681,7 +5795,6 @@
         gl.uniform1f(U_RIBBON_MESH.uTime, t);
         gl.uniform1f(U_RIBBON_MESH.uProgress, ribbonProgress);
         gl.uniform1f(U_RIBBON_MESH.uAlpha, ribbonAlpha);
-        gl.uniform3f(U_RIBBON_MESH.uMusic, musicBass, musicHigh, musicBeat);
         gl.drawArrays(gl.TRIANGLES, 0, ribbonMeshGeo.count);
 
         gl.useProgram(ribbonParticleProg);
@@ -5693,7 +5806,6 @@
         gl.uniform1f(U_RIBBON_PT.uTreeSpin, treeSpin);
         gl.uniform1f(U_RIBBON_PT.uProgress, ribbonProgress);
         gl.uniform1f(U_RIBBON_PT.uAlpha, ribbonAlpha);
-        gl.uniform3f(U_RIBBON_PT.uMusic, musicBass, musicHigh, musicBeat);
         gl.drawArrays(gl.POINTS, 0, ribbonParticles.count);
       }
 
@@ -5709,7 +5821,6 @@
         gl.uniform1f(U_HEART.uTreeSpin, treeSpin);
         gl.uniform1f(U_HEART.uForm, heartForm);
         gl.uniform1f(U_HEART.uAlpha, heartAlpha);
-        gl.uniform3f(U_HEART.uMusic, musicBass, musicHigh, musicBeat);
         gl.drawArrays(gl.POINTS, 0, heartParticles.count);
       }
 
@@ -5799,16 +5910,15 @@
         drawFlare(0.0, TREE_Y_MAX + 0.24, 0.0, 0.40, 0.82, [1.45, 0.84, 1.18], tipNeedleIntensity * 1.35, 1);
       }
 
-      // (d) 树底冰晶花蕊克制星光晕（随音乐重拍轻柔呼吸，绝不糊白！）
+      // (d) 树底镜湖波心星光晕（随音乐音量与节拍轻柔呼吸，为下方涟漪提供发光波源！）
       if (sigilAlpha > 0.01) {
-        const coreGlow = mix(0.09, 0.08, smootherstep(5.5, 7.5, t)) + sigilPulseAmp * 0.08 + musicBeat * 0.08 + musicBass * 0.04;
-        drawFlare(0.0, LAKE_Y + 0.08, 0.0, 2.1 + musicBeat * 0.45, 0.65 + musicBeat * 0.12, [1.32, 0.72, 1.24], sigilAlpha * coreGlow, 2);
+        const coreGlow = mix(0.09, 0.07, smootherstep(5.5, 7.5, t)) + sigilPulseAmp * 0.08 + musicVol * 0.09 + musicBeat * 0.09;
+        drawFlare(0.0, LAKE_Y + 0.08, 0.0, 2.2 + musicVol * 0.95 + musicBeat * 0.55, 0.62 + musicVol * 0.16, [1.32, 0.72, 1.24], sigilAlpha * coreGlow, 2);
       }
 
-      // (e) 专属版树顶玫瑰蕾丝爱心「音乐节拍真实心跳光晕」（随低频鼓点与旋律温柔脉动！）
+      // (e) 专属版树顶玫瑰蕾丝爱心稳静微光（不随音乐跳动，保持圣诞树典雅沉静！）
       if (heartAlpha > 0.05 && heartForm > 0.85) {
-        const hb = 0.09 + musicBeat * 0.24 + musicBass * 0.11;
-        drawFlare(0.0, TREE_Y_MAX + 1.02, 0.0, 1.95 + musicBeat * 0.62, 1.35 + musicBeat * 0.36, [1.55, 0.76, 1.34], heartAlpha * hb, 0);
+        drawFlare(0.0, TREE_Y_MAX + 1.02, 0.0, 1.95, 1.35, [1.55, 0.76, 1.34], heartAlpha * 0.13, 0);
       }
 
       // =====================================================================
@@ -5868,10 +5978,9 @@
       const launchBloomPulse = (started && launchAge >= 0.28 && launchAge < 0.72)
         ? Math.exp(-Math.pow((launchAge - 0.33) * 9.0, 2.0)) * 0.20
         : 0.0;
-      const musicBloomPulse = (musicBeat * 0.26 + musicBass * 0.12) * smoothstep(0.6, 2.0, musicSec);
-      const musicAnaPulse = (musicBeat * 0.18 + musicHigh * 0.07) * smoothstep(0.6, 2.0, musicSec);
-      const anaBoost = mix(0.46, 0.13, smoothstep(2.4, 5.6, t)) + launchAnaPulse + musicAnaPulse;
-      gl.uniform1f(U_COMP.uBloomStrength, 0.86 + launchBloomPulse + musicBloomPulse);
+      // 全局辉光保持恒定克制，保证圣诞树亮度绝不忽明忽暗，下方明亮水波环自然触发 HDR 光晕！
+      const anaBoost = mix(0.46, 0.13, smoothstep(2.4, 5.6, t)) + launchAnaPulse;
+      gl.uniform1f(U_COMP.uBloomStrength, 0.86 + launchBloomPulse);
       gl.uniform1f(U_COMP.uAnamorphicStrength, anaBoost);
       gl.uniformMatrix3fv(U_COMP.uThemeMat, false, curThemeMat);
       gl.uniform3fv(U_COMP.uThemeLift, curThemeLift);
